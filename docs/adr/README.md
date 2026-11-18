@@ -8,3 +8,4 @@ Decisões aprovadas para a V0. Um ADR registra contexto, decisão, alternativas 
 - [ADR-004 — Processamento assíncrono](004-async-document-processing.md)
 - [ADR-005 — Busca semântica](005-semantic-retrieval.md)
 - [ADR-006 — Modelo de embeddings](006-embedding-provider.md)
+- [ADR-007 — Chunking recursivo com overlap configurável](007-recursive-chunking.md)
