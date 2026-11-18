@@ -7,7 +7,7 @@ Disponibilizar pesquisa semântica em PDFs públicos institucionais, com fontes 
 - **API NestJS (monólito modular):** upload, gestão de documentos, status, coordenação de módulos.
 - **DocumentStorage:** salva e recupera PDFs originais em filesystem persistente.
 - **BullMQ/Redis:** agenda processamento assíncrono.
-- **Worker:** extrai texto por página, gera chunks multipágina rastreáveis, solicita embeddings e persiste dados.
+- **Worker:** extrai texto por página, gera chunks recursivos multipágina rastreáveis com overlap configurável, solicita embeddings e persiste dados.
 - **PostgreSQL + pgvector:** documentos, páginas, chunks, metadados e embeddings.
 - **Retrieval:** vetoriza a consulta, executa busca por similaridade e retorna evidências com origem.
 - **MCP Server:** expõe ferramentas de recuperação e leitura ao cliente/agente, delegando ao Retrieval.
@@ -33,7 +33,7 @@ flowchart TD
 ```
 
 ## Limites e questões abertas
-- Algoritmo/tamanho/overlap de chunking ainda não aprovados.
+- Recursive Chunking com overlap configurável aprovado na ADR-007; tamanho, sobreposição numérica e tokenizer ainda não definidos.
 - Modelo físico detalhado de offsets de texto pendente.
 - Transporte e conjunto final de ferramentas MCP pendentes.
 - Fila existe na V0; coleta automática do portal fica para evolução.
