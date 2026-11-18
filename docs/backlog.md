@@ -1,0 +1,40 @@
+# Backlog do TCC
+
+**Objetivo V0:** demonstração funcional até 31/12/2026. Itens são planejamento, não tarefas já concluídas.
+
+## Épico 1 — Fundação
+- [ ] TCC-01 — Estrutura inicial do projeto
+- [x] TCC-02 — Decisões arquiteturais iniciais documentadas (ADRs 001–006)
+- [ ] TCC-03 — PostgreSQL/pgvector, Redis e Docker
+- [ ] TCC-04 — Modelo inicial Document, Page e Chunk
+
+## Épico 2 — Ingestão
+- [ ] TCC-05 — Upload de PDF
+- [ ] TCC-06 — Extração com preservação das páginas
+- [ ] TCC-07 — Estratégia inicial de chunking (pendente ADR)
+- [ ] TCC-08 — Persistência e rastreabilidade
+
+## Épico 3 — Indexação
+- [ ] TCC-09 — EmbeddingProvider OpenAI
+- [ ] TCC-10 — Armazenamento dos vetores
+- [ ] TCC-11 — Busca semântica
+- [ ] TCC-12 — Resultados com referências
+
+## Épico 4 — MCP
+- [ ] TCC-13 — MCP Server
+- [ ] TCC-14 — search_documents
+- [ ] TCC-15 — get_page
+- [ ] TCC-16 — Teste com cliente/agente MCP
+
+## Épico 5 — Validação
+- [ ] TCC-17 — Corpus público de testes
+- [ ] TCC-18 — Perguntas e evidências esperadas
+- [ ] TCC-19 — Registro de resultados
+- [ ] TCC-20 — Demonstração ao orientador
+
+## Evoluções pós-V0
+- [ ] TCC-21 — Agente de coleta automática do portal
+- [ ] TCC-22 — Busca lexical e híbrida
+- [ ] TCC-23 — Comparação de estratégias de chunking
+- [ ] TCC-24 — Comparação de modelos de embedding
+- [ ] TCC-25 — Estudos experimentais e escrita acadêmica
