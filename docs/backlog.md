@@ -4,14 +4,14 @@
 
 ## Épico 1 — Fundação
 - [ ] TCC-01 — Estrutura inicial do projeto
-- [x] TCC-02 — Decisões arquiteturais iniciais documentadas (ADRs 001–006)
+- [x] TCC-02 — Decisões arquiteturais iniciais documentadas (ADRs 001–007)
 - [ ] TCC-03 — PostgreSQL/pgvector, Redis e Docker
 - [ ] TCC-04 — Modelo inicial Document, Page e Chunk
 
 ## Épico 2 — Ingestão
 - [ ] TCC-05 — Upload de PDF
 - [ ] TCC-06 — Extração com preservação das páginas
-- [ ] TCC-07 — Estratégia inicial de chunking (pendente ADR)
+- [ ] TCC-07 — Implementar Recursive Chunking com overlap configurável (ADR-007 aprovada)
 - [ ] TCC-08 — Persistência e rastreabilidade
 
 ## Épico 3 — Indexação
