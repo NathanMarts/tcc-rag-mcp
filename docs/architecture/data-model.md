@@ -2,7 +2,7 @@
 
 **Status:** Draft — modelo físico ainda não aprovado.  
 **Backlog:** TCC-04.  
-**Decisão aprovada:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026).
+**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026).
 
 ## Objetivo
 
@@ -10,7 +10,7 @@ Modelar PDFs públicos, extrações de páginas, processamento/indexação, chun
 
 ## Proposta atual (a validar)
 
-Separar a extração de texto do processamento dos chunks, porque diferentes versões/configurações de extrator podem produzir textos de páginas distintos. Essa separação ainda não foi aprovada.
+**Aprovado:** separar a extração de texto do processamento dos chunks, porque diferentes versões/configurações de extrator podem produzir textos de páginas distintos. Cada `Page` pertence a uma `ExtractionRun` específica; cada `ProcessingRun` referencia uma `ExtractionRun` imutável e pode reutilizar suas páginas.
 
 | Entidade | Papel | Campos candidatos |
 | --- | --- | --- |
@@ -53,9 +53,26 @@ Uma extração do documento produz páginas 1 a 20. Dois ProcessingRuns podem re
 
 ## Decisões pendentes
 
-- **A:** versionar as páginas por `ExtractionRun` (recomendado) ou manter apenas a última extração.
+- **A:** **Aprovado** — versionar páginas por `ExtractionRun`, com histórico preservado.
 - **B:** usar `ChunkSpan` com offsets desde a V0 ou um mapeamento simplificado.
 - **C:** embeddings separados por modelo ou vetor diretamente em `Chunk`.
 - **D:** controle de versão ativa e visibilidade para consultas, inclusive durante reprocessamento.
 
 Este documento é uma proposta evolutiva e não constitui aprovação das decisões A–D nem uma migração Prisma.
+
+## Invariantes confirmadas em 19/11/2026
+
+- Cada `Document` pode ter múltiplas `ExtractionRun`.
+- Cada `Page` pertence a uma única `ExtractionRun`, com unicidade de (`extraction_run_id`, `number`).
+- Cada `ProcessingRun` referencia uma única `ExtractionRun`, e seus chunks derivam apenas das páginas dessa extração.
+- Não alterar o texto de páginas históricas em uso; reextração cria nova `ExtractionRun` e novas `Page`.
+- Uma extração incompleta ou falha não pode ser usada para publicar novos índices como prontos.
+- O desenho físico dos offsets `ChunkSpan`, política de seleção da execução ativa e modelagem de `ChunkEmbedding` seguem em discussão.
+
+## Opções para a próxima decisão — ChunkSpan
+
+1. **Intervalos exatos por página (recomendado):** manter `ChunkSpan` como tabela de origem por chunk, com offsets sobre o texto extraído e referência à `Page` de uma `ExtractionRun` específica. Exige mapear transformações durante normalização/chunking.
+2. **Páginas inicial/final:** menor custo de implementação, mas não localiza precisamente o trecho e enfraquece auditoria da citação.
+3. **Texto de evidência + páginas:** alternativa intermediária; pode ser ambígua quando o texto se repete, sofre normalização ou cruza páginas.
+
+Nenhuma destas três opções de rastreabilidade foi aprovada nesta atualização.
