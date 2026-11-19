@@ -1,3 +1,6 @@
+-- Ensure pgvector exists in the development/shadow database before vector columns.
+CREATE EXTENSION IF NOT EXISTS vector;
+
 -- CreateEnum
 CREATE TYPE "RunStatus" AS ENUM ('PENDING', 'QUEUED', 'PROCESSING', 'READY', 'FAILED');
 
@@ -179,3 +182,20 @@ ALTER TABLE "chunk_embeddings" ADD CONSTRAINT "chunk_embeddings_chunk_id_fkey" F
 
 -- AddForeignKey
 ALTER TABLE "chunk_embeddings" ADD CONSTRAINT "chunk_embeddings_embedding_model_id_fkey" FOREIGN KEY ("embedding_model_id") REFERENCES "embedding_models"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- Validate textual offsets and chunking parameters at database level.
+ALTER TABLE "chunk_spans"
+ADD CONSTRAINT "chunk_spans_valid_page_offsets"
+CHECK ("page_start_offset" >= 0 AND "page_end_offset" > "page_start_offset");
+
+ALTER TABLE "chunk_spans"
+ADD CONSTRAINT "chunk_spans_valid_chunk_offsets"
+CHECK ("chunk_start_offset" >= 0 AND "chunk_end_offset" > "chunk_start_offset");
+
+ALTER TABLE "processing_runs"
+ADD CONSTRAINT "processing_runs_valid_chunking"
+CHECK ("chunk_size" > 0 AND "chunk_overlap" >= 0 AND "chunk_overlap" < "chunk_size");
+
+ALTER TABLE "embedding_models"
+ADD CONSTRAINT "embedding_models_valid_dimensions"
+CHECK ("dimensions" > 0);
