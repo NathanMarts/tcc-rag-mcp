@@ -9,3 +9,7 @@ src/generated/prisma/
 
 # Original PDFs saved on the local filesystem
 storage/
+
+# Test outputs
+.test-results/
+*.tsbuildinfo
