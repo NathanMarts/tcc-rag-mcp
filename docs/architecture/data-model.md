@@ -2,7 +2,7 @@
 
 **Status:** Draft — modelo físico ainda não aprovado.  
 **Backlog:** TCC-04.  
-**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026); adotar `ChunkSpan` com offsets por página na V0 (19/11/2026); separar `EmbeddingModel` e `ChunkEmbedding` na V0 (19/11/2026).
+**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026); adotar `ChunkSpan` com offsets por página na V0 (19/11/2026); separar `EmbeddingModel` e `ChunkEmbedding` na V0 (19/11/2026); manter `Document.activeProcessingRunId` com ativação transacional, rollback e seleção explícita nos experimentos (19/11/2026).
 
 ## Objetivo
 
@@ -14,7 +14,7 @@ Modelar PDFs públicos, extrações de páginas, processamento/indexação, chun
 
 | Entidade | Papel | Campos candidatos |
 | --- | --- | --- |
-| Document | Identidade e origem do PDF original | id, title, source_url, storage_key, sha256, created_at, active_processing_run_id? |
+| Document | Identidade e origem do PDF original | id, title, source_url, storage_key, sha256, created_at, active_processing_run_id |
 | ExtractionRun | Versão/configuração de extração do PDF | id, document_id, extractor_name, extractor_version, options_json, status, started_at, finished_at |
 | Page | Texto de uma página em uma extração específica | id, extraction_run_id, number, content, content_hash |
 | ProcessingRun | Execução de chunking/indexação sobre extração definida | id, extraction_run_id, strategy, chunk_size, overlap, unit, strategy_version, status, started_at, finished_at |
@@ -50,7 +50,7 @@ Uma extração do documento produz páginas 1 a 20. Dois ProcessingRuns podem re
 5. Falhas de extração ou indexação não devem expor execuções incompletas como prontas para busca.
 6. Uma busca padrão deve selecionar uma versão ativa e pronta por documento, não misturar execuções. A ativação deve ser atômica e ocorrer após conclusão bem-sucedida.
 7. O histórico requer política futura de retenção e limpeza para evitar crescimento indefinido de embeddings.
-8. Há duas alternativas para versão ativa: ponteiro `active_processing_run_id` em Document ou tabela de ativação por documento/corpus. Ainda não decidido.
+8. **Aprovado:** ponteiro opcional `active_processing_run_id` em Document; ativação explícita, curta e transacional, após validar que a execução READY pertence ao documento e contém os embeddings exigidos. Preservar execuções antigas para rollback.
 9. **Aprovado:** `ChunkEmbedding` separado de `Chunk` e associado a `EmbeddingModel` com configuração identificável. O banco pgvector exige dimensionamento/índices coerentes por modelo. O esquema físico será definido depois.
 
 ## Decisões pendentes
@@ -58,9 +58,9 @@ Uma extração do documento produz páginas 1 a 20. Dois ProcessingRuns podem re
 - **A:** **Aprovado** — versionar páginas por `ExtractionRun`, com histórico preservado.
 - **B:** **Aprovado** — usar `ChunkSpan` com offsets por página desde a V0.
 - **C:** **Aprovado** — separar `EmbeddingModel` e `ChunkEmbedding`, com suporte conceitual a múltiplas representações por chunk.
-- **D:** controle de versão ativa e visibilidade para consultas, inclusive durante reprocessamento.
+- **D:** **Aprovado** — ponteiro `activeProcessingRunId` em `Document`, ativação transacional e rollback; experimentos selecionam versões explicitamente.
 
-Este documento é uma proposta evolutiva: decisões A, B e C aprovadas; D pendente. Ainda não é uma migração Prisma.
+Este documento é uma proposta evolutiva: decisões A, B, C e D aprovadas; detalhes físicos e operacionais continuam em revisão. Ainda não é uma migração Prisma.
 
 ## Invariantes confirmadas em 19/11/2026
 
@@ -69,7 +69,7 @@ Este documento é uma proposta evolutiva: decisões A, B e C aprovadas; D penden
 - Cada `ProcessingRun` referencia uma única `ExtractionRun`, e seus chunks derivam apenas das páginas dessa extração.
 - Não alterar o texto de páginas históricas em uso; reextração cria nova `ExtractionRun` e novas `Page`.
 - Uma extração incompleta ou falha não pode ser usada para publicar novos índices como prontos.
-- O uso de `ChunkSpan` com offsets por página está aprovado; a convenção técnica de offsets e como preservar o mapeamento de normalização serão detalhadas na implementação. Política de seleção da execução ativa segue em discussão; a separação `EmbeddingModel`/`ChunkEmbedding` foi aprovada.
+- O uso de `ChunkSpan` com offsets por página está aprovado; a convenção técnica de offsets e como preservar o mapeamento de normalização serão detalhadas na implementação. A versão ativa será identificada por `Document.activeProcessingRunId`, com mudança transacional; a separação `EmbeddingModel`/`ChunkEmbedding` foi aprovada.
 
 ## Alternativas consideradas — ChunkSpan
 
@@ -99,10 +99,17 @@ Este documento é uma proposta evolutiva: decisões A, B e C aprovadas; D penden
 - A modelagem conceitual **não define** como materializar múltiplas dimensões no pgvector. Na V0, uma coluna `vector(1536)` é candidata para o modelo inicial; suportar outras dimensões pode exigir tabelas/colunas ou índices parciais apropriados.
 - A operação de reindexação deve preservar o histórico e não expor embeddings de execução incompleta na busca padrão.
 
-## Próxima discussão — Versão ativa para consultas
+## Decisão aprovada — Versão ativa de consultas
 
-- **D1 — Ponteiro em Document:** `active_processing_run_id` aponta para um ProcessingRun completo e seu conjunto de embeddings válido. A ativação deve conferir que a execução pertence ao documento.
-- **D2 — Tabela de ativações:** `DocumentIndexActivation` (ou entidade equivalente) relaciona documento, execução de processamento, modelo e contexto/corpus de busca; adequada a múltiplos índices ou cenários.
-- **D3 — Última execução pronta:** consulta seleciona automaticamente a mais recente READY. Simples, mas mudanças involuntárias na busca podem ocorrer quando um experimento novo conclui.
+- `Document.activeProcessingRunId` é opcional enquanto nenhum processamento válido tiver sido publicado.
+- Ativação explícita: bloquear/validar a linha do documento, conferir pertença da execução ao documento, status READY e cobertura completa de embeddings para o modelo selecionado; atualizar o ponteiro em uma transação.
+- Reprocessamentos nunca substituem automaticamente a versão ativa; podem coexistir e falhar sem afetar consultas existentes.
+- Uma consulta fixa a versão ativa ao iniciar o fluxo e usa o mesmo `processingRunId` e `embeddingModelId` em todas as etapas para evitar mistura durante a ativação concorrente.
+- Rollback de versão = nova ativação transacional de execução READY anterior; não confundir com rollback de uma transação SQL.
+- Experimentos selecionam explicitamente uma execução e um modelo; não modificam o ponteiro padrão.
+- No schema Prisma, a relação `Document.activeProcessingRun` terá FK opcional. A invariância de que a execução pertence ao mesmo documento deve ser validada no serviço/transação ou reforçada por restrição SQL adicional.
+- **Ponto técnico pendente:** o ponteiro sozinho não determina qual EmbeddingModel pesquisar se futuramente houver múltiplos modelos completos por execução. Na V0 usar o modelo único aprovado pela ADR-006; em evolução, adicionar seleção de contexto/modelo sem misturar conjuntos.
 
-**Pendente:** definir qual execução e configuração de embeddings é exibida na busca padrão, o mecanismo de ativação atômica e regras de rollback; a alternativa ainda não foi aprovada.
+## Próxima etapa — schema.prisma
+
+Criar um esquema inicial de PostgreSQL/Prisma com os oito modelos conceituais e as relações aprovadas; ele será um rascunho técnico sujeito a validação, migrations e teste de constraints. O schema isolado não implementa validação de READY, ativação transacional, unicidade trans-extractions e busca vetorial. Essas invariantes exigirão serviços SQL/transações/testes.
