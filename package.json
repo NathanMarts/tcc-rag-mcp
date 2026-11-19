@@ -10,7 +10,8 @@
     "build": "prisma generate && tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "start:dev": "npm run build && npm run start",
-    "prisma:validate": "prisma validate"
+    "prisma:validate": "prisma validate",
+    "start:worker": "node dist/worker.js"
   },
   "repository": {
     "type": "git",
@@ -42,6 +43,8 @@
     "dotenv": "^18.0.10",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "@nestjs/bullmq": "^11.0.0",
+    "bullmq": "^5.0.0"
   }
 }
