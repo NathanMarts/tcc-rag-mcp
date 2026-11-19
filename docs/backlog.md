@@ -11,7 +11,7 @@
 ## Épico 2 — Ingestão
 - [ ] TCC-05 — Upload de PDF
 - [ ] TCC-06 — Extração com preservação das páginas
-- [ ] TCC-07 — Recursive Chunking: algoritmo validado (11 unitários); serviço de persistência e testes de integração publicados, aguardando validação; faltam fila e E2E
+- [ ] TCC-07 — Recursive Chunking: algoritmo validado (11 unitários); persistência validada (5 testes integração totais); fila, HTTP e E2E publicados, aguardando testes e CI
 - [ ] TCC-08 — Persistência e rastreabilidade
 
 ## Épico 3 — Indexação
