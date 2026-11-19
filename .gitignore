@@ -6,3 +6,6 @@ dist/
 *.log
 coverage/
 src/generated/prisma/
+
+# Original PDFs saved on the local filesystem
+storage/
