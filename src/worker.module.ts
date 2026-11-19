@@ -3,9 +3,11 @@ import { DatabaseModule } from "./database/database.module.js";
 import { ExtractionProcessor } from "./extraction/extraction.processor.js";
 import { PdfTextExtractor } from "./extraction/pdf-text-extractor.js";
 import { QueueModule } from "./queue/queue.module.js";
+import { ChunkingProcessor } from "./chunking/chunking.processor.js";
+import { ChunkingService } from "./chunking/chunking.service.js";
 
 @Module({
   imports: [DatabaseModule, QueueModule],
-  providers: [ExtractionProcessor, PdfTextExtractor],
+  providers: [ExtractionProcessor, PdfTextExtractor, ChunkingProcessor, ChunkingService],
 })
 export class WorkerModule {}
