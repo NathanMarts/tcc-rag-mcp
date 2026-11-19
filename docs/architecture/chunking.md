@@ -1,6 +1,6 @@
 # Chunking com rastreabilidade — incremento inicial de TCC-07
 
-**Status:** algoritmo validado localmente (11 testes unitários aprovados); persistência e testes de integração publicados, ainda pendentes de execução/validação.
+**Status:** algoritmo validado localmente (11 unitários); persistência validada localmente (5 testes de integração no total). Integração assíncrona HTTP/BullMQ/worker e E2E publicados, aguardando validação.
 
 ## Contrato
 
@@ -58,3 +58,34 @@ npm run build
 npm run test:unit
 npm run test:integration
 ```
+
+## Terceiro incremento — API e worker para chunking
+
+- `POST /extractions/:extractionRunId/processings` com JSON `{ "chunkSize": 38, "chunkOverlap": 5, "unit": "CHARACTER" }` cria ProcessingRun `QUEUED` e enfileira `process-chunks` no Redis.
+- Fila própria `document-chunking`, consumida pelo mesmo processo de worker do projeto.
+- `GET /processings/:processingRunId` retorna o status, chunks e spans, inclusive as páginas de origem.
+- A execução reivindica uma ProcessingRun `QUEUED` ou `FAILED` por update condicional; evita processamento duplicado simultâneo na maioria dos cenários comuns. `READY` é idempotente.
+- Cada job tem até três tentativas com backoff, sem recriar ProcessingRun no retry.
+- Reprocessamentos explícitos criam novas ProcessingRuns; a versão ativa do documento **não** muda automaticamente.
+- O teste E2E existente foi ampliado para testar upload → extração → fila de chunking → spans persistidos e reconstruídos.
+
+**Limitações conhecidas antes da aprovação final:**
+
+- Se o processo morrer após marcar uma ProcessingRun como `PROCESSING`, um job recuperado pelo BullMQ não consegue reclamá-la automaticamente e pode falhar; projetar mecanismo de lease/recuperação antes de considerar o pipeline plenamente tolerante a interrupções.
+- Esta fase não publica embeddings, não ativa automaticamente versões e não implementa autorização nos endpoints.
+- O processamento ainda grava um chunk por operação Prisma dentro de transação: revisar desempenho e timeouts para PDFs grandes.
+- A verificação de status do worker não substitui uma integração entre commits de banco e publicação Redis (outbox/reconciliação futura).
+
+### Validação
+
+Com variáveis apontando para o PostgreSQL **de testes** (`localhost:55433/tcc_test`) e Redis **de testes** (`localhost:56379`), executar após `git pull`:
+
+```powershell
+npm run lint
+npm run build
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+```
+
+A confirmação de execução da CI deve ser feita em GitHub Actions; arquivos publicados não equivalem a testes aprovados.
