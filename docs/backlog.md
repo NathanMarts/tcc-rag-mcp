@@ -11,7 +11,7 @@
 ## Épico 2 — Ingestão
 - [ ] TCC-05 — Upload de PDF
 - [ ] TCC-06 — Extração com preservação das páginas
-- [ ] TCC-07 — Implementar Recursive Chunking com overlap configurável (ADR-007 aprovada)
+- [ ] TCC-07 — Recursive Chunking: algoritmo com proveniência e testes unitários publicado; faltam validação CI, persistência ProcessingRun/Chunk/ChunkSpan e E2E
 - [ ] TCC-08 — Persistência e rastreabilidade
 
 ## Épico 3 — Indexação
