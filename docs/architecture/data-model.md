@@ -2,7 +2,7 @@
 
 **Status:** Draft — modelo físico ainda não aprovado.  
 **Backlog:** TCC-04.  
-**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026); adotar `ChunkSpan` com offsets por página na V0 (19/11/2026).
+**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026); adotar `ChunkSpan` com offsets por página na V0 (19/11/2026); separar `EmbeddingModel` e `ChunkEmbedding` na V0 (19/11/2026).
 
 ## Objetivo
 
@@ -20,7 +20,8 @@ Modelar PDFs públicos, extrações de páginas, processamento/indexação, chun
 | ProcessingRun | Execução de chunking/indexação sobre extração definida | id, extraction_run_id, strategy, chunk_size, overlap, unit, strategy_version, status, started_at, finished_at |
 | Chunk | Fragmento gerado por uma execução | id, processing_run_id, chunk_index, content |
 | ChunkSpan | Referência exata aos intervalos de texto das páginas de origem | chunk_id, page_id, page_start_offset, page_end_offset, chunk_start_offset, chunk_end_offset |
-| ChunkEmbedding | Representação vetorial e identidade/configuração do modelo | id, chunk_id, model_id, dimensions, embedding, created_at |
+| EmbeddingModel | Identidade/configuração de um modelo de embeddings | id, provider, model_name, dimensions, configuration_json, created_at |
+| ChunkEmbedding | Representação vetorial de um chunk sob configuração de modelo específica | id, chunk_id, embedding_model_id, embedding, created_at |
 
 ## Diagrama conceitual
 
@@ -33,6 +34,7 @@ erDiagram
   Chunk ||--o{ ChunkSpan : mapped_by
   Page ||--o{ ChunkSpan : referenced_by
   Chunk ||--o{ ChunkEmbedding : represented_by
+  EmbeddingModel ||--o{ ChunkEmbedding : generates
 ```
 
 ## Exemplo
@@ -49,16 +51,16 @@ Uma extração do documento produz páginas 1 a 20. Dois ProcessingRuns podem re
 6. Uma busca padrão deve selecionar uma versão ativa e pronta por documento, não misturar execuções. A ativação deve ser atômica e ocorrer após conclusão bem-sucedida.
 7. O histórico requer política futura de retenção e limpeza para evitar crescimento indefinido de embeddings.
 8. Há duas alternativas para versão ativa: ponteiro `active_processing_run_id` em Document ou tabela de ativação por documento/corpus. Ainda não decidido.
-9. Para executar distintos modelos sobre os mesmos chunks, `ChunkEmbedding` separado é uma opção flexível; o banco pgvector exige dimensionamento/índices coerentes por modelo. O esquema físico será definido depois.
+9. **Aprovado:** `ChunkEmbedding` separado de `Chunk` e associado a `EmbeddingModel` com configuração identificável. O banco pgvector exige dimensionamento/índices coerentes por modelo. O esquema físico será definido depois.
 
 ## Decisões pendentes
 
 - **A:** **Aprovado** — versionar páginas por `ExtractionRun`, com histórico preservado.
 - **B:** **Aprovado** — usar `ChunkSpan` com offsets por página desde a V0.
-- **C:** embeddings separados por modelo ou vetor diretamente em `Chunk`.
+- **C:** **Aprovado** — separar `EmbeddingModel` e `ChunkEmbedding`, com suporte conceitual a múltiplas representações por chunk.
 - **D:** controle de versão ativa e visibilidade para consultas, inclusive durante reprocessamento.
 
-Este documento é uma proposta evolutiva: decisões A e B aprovadas, C e D pendentes. Ainda não é uma migração Prisma.
+Este documento é uma proposta evolutiva: decisões A, B e C aprovadas; D pendente. Ainda não é uma migração Prisma.
 
 ## Invariantes confirmadas em 19/11/2026
 
@@ -67,7 +69,7 @@ Este documento é uma proposta evolutiva: decisões A e B aprovadas, C e D pende
 - Cada `ProcessingRun` referencia uma única `ExtractionRun`, e seus chunks derivam apenas das páginas dessa extração.
 - Não alterar o texto de páginas históricas em uso; reextração cria nova `ExtractionRun` e novas `Page`.
 - Uma extração incompleta ou falha não pode ser usada para publicar novos índices como prontos.
-- O uso de `ChunkSpan` com offsets por página está aprovado; a convenção técnica de offsets e como preservar o mapeamento de normalização serão detalhadas na implementação. Política de seleção da execução ativa e modelagem de `ChunkEmbedding` seguem em discussão.
+- O uso de `ChunkSpan` com offsets por página está aprovado; a convenção técnica de offsets e como preservar o mapeamento de normalização serão detalhadas na implementação. Política de seleção da execução ativa segue em discussão; a separação `EmbeddingModel`/`ChunkEmbedding` foi aprovada.
 
 ## Alternativas consideradas — ChunkSpan
 
@@ -86,9 +88,21 @@ Este documento é uma proposta evolutiva: decisões A e B aprovadas, C e D pende
 - Testar extração, normalização, overlap e Unicode, e verificar reconstrução dos trechos e referência à página correta.
 - Esta decisão diz respeito à proveniência **textual**, não às coordenadas visuais do PDF para realce na tela.
 
-## Próxima discussão — Versionamento dos embeddings
+## Decisão aprovada — EmbeddingModel e ChunkEmbedding separados
 
-- Opção C1: armazenar um vetor diretamente em `Chunk`, simples para a V0, mas acopla chunk e modelo.
-- Opção C2: armazenar `ChunkEmbedding` separado, com identidade/configuração de modelo e possibilidade de múltiplos vetores para o mesmo chunk.
-- A dimensão do pgvector, índices por modelo, reindexação e seleção dos embeddings em consultas precisam ser explicitados antes de fechar o esquema físico.
+- Um `Chunk` preserva o conteúdo textual independentemente dos vetores.
+- `EmbeddingModel` identifica provedor, nome do modelo, dimensão e configuração relevante (por exemplo, parâmetros de dimensionalidade, versão ou variante de instrução de entrada).
+- `ChunkEmbedding` referencia o chunk e a configuração de modelo utilizada; conceito permite diferentes embeddings para o mesmo chunk.
+- Na V0, o modelo aprovado pela ADR-006 é `text-embedding-3-small` com 1536 dimensões padrão.
+- Não misturar vetores de modelos/configurações distintos numa busca. O embedding da pergunta deve ser gerado com a mesma configuração do conjunto pesquisado.
+- Considerar unicidade de (`chunk_id`, `embedding_model_id`) quando uma linha representa uma única geração determinística daquele par. Se forem preservadas tentativas/versões distintas de geração, sua identidade precisará ser incluída na chave lógica.
+- A modelagem conceitual **não define** como materializar múltiplas dimensões no pgvector. Na V0, uma coluna `vector(1536)` é candidata para o modelo inicial; suportar outras dimensões pode exigir tabelas/colunas ou índices parciais apropriados.
+- A operação de reindexação deve preservar o histórico e não expor embeddings de execução incompleta na busca padrão.
 
+## Próxima discussão — Versão ativa para consultas
+
+- **D1 — Ponteiro em Document:** `active_processing_run_id` aponta para um ProcessingRun completo e seu conjunto de embeddings válido. A ativação deve conferir que a execução pertence ao documento.
+- **D2 — Tabela de ativações:** `DocumentIndexActivation` (ou entidade equivalente) relaciona documento, execução de processamento, modelo e contexto/corpus de busca; adequada a múltiplos índices ou cenários.
+- **D3 — Última execução pronta:** consulta seleciona automaticamente a mais recente READY. Simples, mas mudanças involuntárias na busca podem ocorrer quando um experimento novo conclui.
+
+**Pendente:** definir qual execução e configuração de embeddings é exibida na busca padrão, o mecanismo de ativação atômica e regras de rollback; a alternativa ainda não foi aprovada.
