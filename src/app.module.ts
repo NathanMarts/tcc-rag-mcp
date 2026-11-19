@@ -4,9 +4,10 @@ import { HealthController } from "./health.controller.js";
 import { DocumentsModule } from "./documents/documents.module.js";
 import { QueueTestModule } from "./queue/queue-test.module.js";
 import { ExtractionModule } from "./extraction/extraction.module.js";
+import { ChunkingModule } from "./chunking/chunking.module.js";
 
 @Module({
-  imports: [DatabaseModule, DocumentsModule, QueueTestModule, ExtractionModule],
+  imports: [DatabaseModule, DocumentsModule, QueueTestModule, ExtractionModule, ChunkingModule],
   controllers: [HealthController],
 })
 export class AppModule {}
