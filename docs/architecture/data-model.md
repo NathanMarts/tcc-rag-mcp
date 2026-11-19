@@ -2,7 +2,7 @@
 
 **Status:** Draft — modelo físico ainda não aprovado.  
 **Backlog:** TCC-04.  
-**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026).
+**Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026); adotar `ChunkSpan` com offsets por página na V0 (19/11/2026).
 
 ## Objetivo
 
@@ -54,11 +54,11 @@ Uma extração do documento produz páginas 1 a 20. Dois ProcessingRuns podem re
 ## Decisões pendentes
 
 - **A:** **Aprovado** — versionar páginas por `ExtractionRun`, com histórico preservado.
-- **B:** usar `ChunkSpan` com offsets desde a V0 ou um mapeamento simplificado.
+- **B:** **Aprovado** — usar `ChunkSpan` com offsets por página desde a V0.
 - **C:** embeddings separados por modelo ou vetor diretamente em `Chunk`.
 - **D:** controle de versão ativa e visibilidade para consultas, inclusive durante reprocessamento.
 
-Este documento é uma proposta evolutiva e não constitui aprovação das decisões A–D nem uma migração Prisma.
+Este documento é uma proposta evolutiva: decisões A e B aprovadas, C e D pendentes. Ainda não é uma migração Prisma.
 
 ## Invariantes confirmadas em 19/11/2026
 
@@ -67,12 +67,28 @@ Este documento é uma proposta evolutiva e não constitui aprovação das decis�
 - Cada `ProcessingRun` referencia uma única `ExtractionRun`, e seus chunks derivam apenas das páginas dessa extração.
 - Não alterar o texto de páginas históricas em uso; reextração cria nova `ExtractionRun` e novas `Page`.
 - Uma extração incompleta ou falha não pode ser usada para publicar novos índices como prontos.
-- O desenho físico dos offsets `ChunkSpan`, política de seleção da execução ativa e modelagem de `ChunkEmbedding` seguem em discussão.
+- O uso de `ChunkSpan` com offsets por página está aprovado; a convenção técnica de offsets e como preservar o mapeamento de normalização serão detalhadas na implementação. Política de seleção da execução ativa e modelagem de `ChunkEmbedding` seguem em discussão.
 
-## Opções para a próxima decisão — ChunkSpan
+## Alternativas consideradas — ChunkSpan
 
 1. **Intervalos exatos por página (recomendado):** manter `ChunkSpan` como tabela de origem por chunk, com offsets sobre o texto extraído e referência à `Page` de uma `ExtractionRun` específica. Exige mapear transformações durante normalização/chunking.
 2. **Páginas inicial/final:** menor custo de implementação, mas não localiza precisamente o trecho e enfraquece auditoria da citação.
 3. **Texto de evidência + páginas:** alternativa intermediária; pode ser ambígua quando o texto se repete, sofre normalização ou cruza páginas.
 
-Nenhuma destas três opções de rastreabilidade foi aprovada nesta atualização.
+**Decisão aprovada:** alternativa 1 — intervalos de origem por página com `ChunkSpan` na V0. As alternativas 2 e 3 foram consideradas, mas não escolhidas.
+
+### Contrato mínimo de rastreabilidade aprovado
+
+- `ChunkSpan` referencia o `Chunk` e uma `Page` da mesma `ExtractionRun` que alimentou o `ProcessingRun` do chunk.
+- Registra `page_start_offset`, `page_end_offset`, `chunk_start_offset` e `chunk_end_offset`, com intervalos não vazios e término exclusivo.
+- Permite múltiplos spans ordenados para um único chunk, incluindo trechos que atravessam páginas e regiões descontínuas.
+- O pipeline precisa preservar o vínculo com o texto extraído quando normalizar espaços, quebras de linha ou hifenização; não basta procurar o fragmento pela primeira ocorrência de substring.
+- Testar extração, normalização, overlap e Unicode, e verificar reconstrução dos trechos e referência à página correta.
+- Esta decisão diz respeito à proveniência **textual**, não às coordenadas visuais do PDF para realce na tela.
+
+## Próxima discussão — Versionamento dos embeddings
+
+- Opção C1: armazenar um vetor diretamente em `Chunk`, simples para a V0, mas acopla chunk e modelo.
+- Opção C2: armazenar `ChunkEmbedding` separado, com identidade/configuração de modelo e possibilidade de múltiplos vetores para o mesmo chunk.
+- A dimensão do pgvector, índices por modelo, reindexação e seleção dos embeddings em consultas precisam ser explicitados antes de fechar o esquema físico.
+
