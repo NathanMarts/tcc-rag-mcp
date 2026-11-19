@@ -1,6 +1,6 @@
 # Chunking com rastreabilidade — incremento inicial de TCC-07
 
-**Status:** implementação inicial publicada; testes em execução local/CI ainda não confirmados.
+**Status:** algoritmo validado localmente (11 testes unitários aprovados); persistência e testes de integração publicados, ainda pendentes de execução/validação.
 
 ## Contrato
 
@@ -23,8 +23,8 @@ A ADR-007 aprovou unidades declaradas como tokens ou caracteres, mas não fixou 
 
 - Concatenar o texto sem acrescentar delimitador pode unir o último caractere de uma página ao primeiro da próxima quando os textos não contêm espaços. É uma escolha provisória para não criar caracteres sem origem. Uma etapa posterior poderá introduzir separadores sintéticos com rastreabilidade explícita ou normalização com mapa de origem.
 - Não detecta estrutura semântica nem garante que sentenças não sejam divididas.
-- A estratégia é **pura e sem banco**. Falta serviço transacional que receba uma `ExtractionRun READY`, crie `ProcessingRun`, `Chunk` e `ChunkSpan`, e gestione falhas/versões sem mistura.
-- Os testes atuais verificam funcionamento do algoritmo em memória; não substituem integração persistida nem E2E do chunking.
+- A estratégia permanece **pura e sem banco**. O novo `ChunkingService` recebe uma `ExtractionRun READY`, cria uma nova `ProcessingRun` e persiste `Chunk` e `ChunkSpan` em transação. Em erro, mantém a versão com status `FAILED`. Ainda falta orquestração por fila, testes de concorrência e imutabilidade histórica reforçada.
+- Testes unitários validaram o algoritmo (5/5 localmente). Novo teste de integração para persistência, versões independentes e rastreabilidade publicado, aguardando execução. Ainda falta E2E HTTP/worker para chunking.
 - Ainda não definimos os parâmetros finais para a V0. Eles deverão ser registrados com `strategyVersion` no processamento.
 
 ## Validar
@@ -36,3 +36,25 @@ npm run test:unit
 ```
 
 Após validação, a próxima entrega é persistência e orquestração assíncrona do processamento.
+
+## Segundo incremento — persistência transacional
+
+Arquivo: `src/chunking/chunking.service.ts`.
+
+- Método `process(extractionRunId, { chunkSize, chunkOverlap, unit: "CHARACTER" })` só aceita extrações READY, e uma nova chamada cria outra ProcessingRun.
+- Registra nome/versão da estratégia e parâmetros na ProcessingRun.
+- Insere Chunk e ChunkSpan numa única transação e muda status para READY somente após todos os inserts.
+- Falha durante inserts reverte os chunks inseridos e registra a ProcessingRun como FAILED.
+- Método `get(processingRunId)` retorna chunks ordenados e os spans incluindo a página de origem.
+- **Ainda não há endpoint HTTP nem consumo BullMQ para chunking**: esta fase valida primeiro persistência e contrato de domínio.
+- O processamento é síncrono e faz um insert por chunk; deve migrar para worker/batches para PDFs grandes. A transação possui timeout explícito de 120 segundos.
+- Para textos extraídos vazios, o serviço rejeita o processamento. Um PDF escaneado sem camada de texto dependerá de OCR em outra fase.
+
+Validar com banco de testes dedicado e migrations aplicadas:
+
+```powershell
+npm run lint
+npm run build
+npm run test:unit
+npm run test:integration
+```
