@@ -24,7 +24,7 @@
 
 ```powershell
 docker compose -f compose.test.yaml up -d
-$env:DATABASE_URL = "postgresql://tcc_test:tcc_test_password@localhost:55432/tcc_test?schema=public"
+$env:DATABASE_URL = "postgresql://tcc_test:tcc_test_password@localhost:55433/tcc_test?schema=public"
 $env:REDIS_HOST = "127.0.0.1"
 $env:REDIS_PORT = "56379"
 npx prisma migrate deploy
