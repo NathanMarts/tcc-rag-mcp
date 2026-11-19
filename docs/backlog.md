@@ -6,7 +6,7 @@
 - [ ] TCC-01 — Estrutura inicial do projeto
 - [x] TCC-02 — Decisões arquiteturais iniciais documentadas (ADRs 001–007)
 - [ ] TCC-03 — PostgreSQL/pgvector, Redis e Docker
-- [ ] TCC-04 — Modelo inicial Document, Page e Chunk
+- [ ] TCC-04 — Modelo de dados: decisões aprovadas, schema.prisma inicial publicado; pendente validar Prisma/migrations/constraints
 
 ## Épico 2 — Ingestão
 - [ ] TCC-05 — Upload de PDF
