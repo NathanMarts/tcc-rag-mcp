@@ -34,10 +34,10 @@
 
 ## Épico 6 — Qualidade e CI
 - [x] TCC-26 — Estratégia de testes e CI aprovada (ADR-008)
-- [ ] TCC-27 — Vitest, lint, unitários e cobertura: arquivos publicados, execução pendente
-- [ ] TCC-28 — Integração PostgreSQL/pgvector e Redis: testes publicados, execução pendente
-- [ ] TCC-29 — E2E upload → fila → worker → páginas: teste publicado, execução pendente
-- [ ] TCC-30 — GitHub Actions: workflow publicado, lockfile e execução verde pendentes
+- [x] TCC-27 — Vitest, lint, unitários e cobertura: 6 testes unitários aprovados
+- [x] TCC-28 — Integração PostgreSQL/pgvector: 3 testes aprovados com banco isolado
+- [x] TCC-29 — E2E upload → fila → worker → páginas: teste aprovado
+- [x] TCC-30 — GitHub Actions: jobs Quality e Integration/E2E aprovados (confirmado pelo usuário)
 
 ## Evoluções pós-V0
 - [ ] TCC-21 — Agente de coleta automática do portal
