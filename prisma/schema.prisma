@@ -1,0 +1,172 @@
+// TCC RAG MCP — proposta inicial de modelo físico (Prisma ORM 7)
+// NÃO VALIDADO por prisma validate/migrate. Requer banco PostgreSQL com extensão vector.
+// DATABASE_URL é configurada em prisma.config.ts (Prisma 7).
+// Campo embedding usa tipo Unsupported e operações vetoriais via SQL até adoção
+// consciente de extensão/versão do ORM.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RunStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ChunkLengthUnit {
+  TOKEN
+  CHARACTER
+}
+
+model Document {
+  id                    String          @id @default(uuid()) @db.Uuid
+  title                 String
+  originalFilename      String          @map("original_filename")
+  sourceUrl             String?         @map("source_url") @db.Text
+  storageKey            String          @unique @map("storage_key")
+  sha256                String          @db.VarChar(64)
+  mimeType              String          @default("application/pdf") @map("mime_type")
+  sizeBytes             BigInt          @map("size_bytes")
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  activeProcessingRunId String?         @map("active_processing_run_id") @db.Uuid
+
+  extractions           ExtractionRun[]
+  activeProcessingRun   ProcessingRun?  @relation("ActiveProcessingRun", fields: [activeProcessingRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([sha256])
+  @@map("documents")
+}
+
+model ExtractionRun {
+  id               String       @id @default(uuid()) @db.Uuid
+  documentId       String       @map("document_id") @db.Uuid
+  status           RunStatus    @default(PENDING)
+  extractorName    String       @map("extractor_name")
+  extractorVersion String       @map("extractor_version")
+  options          Json         @default("{}")
+  errorMessage     String?      @map("error_message") @db.Text
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt        DateTime?    @map("started_at") @db.Timestamptz(6)
+  finishedAt       DateTime?    @map("finished_at") @db.Timestamptz(6)
+
+  document         Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  pages            Page[]
+  processingRuns   ProcessingRun[]
+
+  @@index([documentId, createdAt])
+  @@map("extraction_runs")
+}
+
+model Page {
+  id              String        @id @default(uuid()) @db.Uuid
+  extractionRunId String        @map("extraction_run_id") @db.Uuid
+  number          Int
+  content         String        @db.Text
+  contentHash     String?       @map("content_hash") @db.VarChar(64)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  extractionRun   ExtractionRun @relation(fields: [extractionRunId], references: [id], onDelete: Restrict)
+  spans           ChunkSpan[]
+
+  @@unique([extractionRunId, number])
+  @@map("pages")
+}
+
+model ProcessingRun {
+  id               String           @id @default(uuid()) @db.Uuid
+  extractionRunId  String           @map("extraction_run_id") @db.Uuid
+  status           RunStatus        @default(PENDING)
+  chunkingStrategy String           @map("chunking_strategy")
+  strategyVersion  String           @map("strategy_version")
+  chunkSize        Int              @map("chunk_size")
+  chunkOverlap     Int              @map("chunk_overlap")
+  chunkUnit        ChunkLengthUnit  @map("chunk_unit")
+  chunkingOptions  Json             @default("{}") @map("chunking_options")
+  errorMessage     String?          @map("error_message") @db.Text
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt        DateTime?        @map("started_at") @db.Timestamptz(6)
+  finishedAt       DateTime?        @map("finished_at") @db.Timestamptz(6)
+
+  extractionRun    ExtractionRun    @relation(fields: [extractionRunId], references: [id], onDelete: Restrict)
+  chunks           Chunk[]
+  activeFor        Document[]       @relation("ActiveProcessingRun")
+
+  @@index([extractionRunId, createdAt])
+  @@index([status])
+  @@map("processing_runs")
+}
+
+model Chunk {
+  id               String         @id @default(uuid()) @db.Uuid
+  processingRunId  String         @map("processing_run_id") @db.Uuid
+  chunkIndex       Int            @map("chunk_index")
+  content          String         @db.Text
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  processingRun    ProcessingRun  @relation(fields: [processingRunId], references: [id], onDelete: Restrict)
+  spans            ChunkSpan[]
+  embeddings       ChunkEmbedding[]
+
+  @@unique([processingRunId, chunkIndex])
+  @@map("chunks")
+}
+
+model ChunkSpan {
+  id               String   @id @default(uuid()) @db.Uuid
+  chunkId          String   @map("chunk_id") @db.Uuid
+  pageId           String   @map("page_id") @db.Uuid
+  spanIndex        Int      @map("span_index")
+  pageStartOffset  Int      @map("page_start_offset")
+  pageEndOffset    Int      @map("page_end_offset")
+  chunkStartOffset Int      @map("chunk_start_offset")
+  chunkEndOffset   Int      @map("chunk_end_offset")
+
+  chunk            Chunk    @relation(fields: [chunkId], references: [id], onDelete: Restrict)
+  page             Page     @relation(fields: [pageId], references: [id], onDelete: Restrict)
+
+  @@unique([chunkId, spanIndex])
+  @@index([pageId])
+  @@map("chunk_spans")
+}
+
+model EmbeddingModel {
+  id          String           @id @default(uuid()) @db.Uuid
+  provider    String
+  modelName   String           @map("model_name")
+  dimensions  Int
+  // Hash estável da configuração que altera a representação; não incluir credenciais.
+  configHash  String           @map("config_hash") @db.VarChar(64)
+  config      Json             @default("{}")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  embeddings  ChunkEmbedding[]
+
+  @@unique([provider, modelName, dimensions, configHash])
+  @@map("embedding_models")
+}
+
+model ChunkEmbedding {
+  id               String                      @id @default(uuid()) @db.Uuid
+  chunkId          String                      @map("chunk_id") @db.Uuid
+  embeddingModelId String                      @map("embedding_model_id") @db.Uuid
+  // V0: modelo OpenAI text-embedding-3-small, dimensão padrão 1536.
+  // Coluna vector criada com CREATE EXTENSION vector em migration SQL.
+  // Prisma Client não manipula Unsupported diretamente; usar SQL tipado/parametrizado.
+  embedding        Unsupported("vector(1536)")
+  createdAt        DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  chunk            Chunk                       @relation(fields: [chunkId], references: [id], onDelete: Restrict)
+  embeddingModel   EmbeddingModel              @relation(fields: [embeddingModelId], references: [id], onDelete: Restrict)
+
+  @@unique([chunkId, embeddingModelId])
+  @@index([embeddingModelId])
+  @@map("chunk_embeddings")
+}
