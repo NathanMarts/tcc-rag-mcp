@@ -16,6 +16,10 @@ jobs:
   quality:
     name: Lint, build, unit tests, audit
     runs-on: ubuntu-latest
+    # Prisma generate lê DATABASE_URL na configuração, mas não acessa o banco.
+    # O job de qualidade não executa migrations nem testes de integração.
+    env:
+      DATABASE_URL: postgresql://ci_placeholder:ci_placeholder@127.0.0.1:5432/ci_placeholder?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
