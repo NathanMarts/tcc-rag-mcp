@@ -32,6 +32,13 @@
 - [ ] TCC-19 — Registro de resultados
 - [ ] TCC-20 — Demonstração ao orientador
 
+## Épico 6 — Qualidade e CI
+- [x] TCC-26 — Estratégia de testes e CI aprovada (ADR-008)
+- [ ] TCC-27 — Vitest, lint, unitários e cobertura: arquivos publicados, execução pendente
+- [ ] TCC-28 — Integração PostgreSQL/pgvector e Redis: testes publicados, execução pendente
+- [ ] TCC-29 — E2E upload → fila → worker → páginas: teste publicado, execução pendente
+- [ ] TCC-30 — GitHub Actions: workflow publicado, lockfile e execução verde pendentes
+
 ## Evoluções pós-V0
 - [ ] TCC-21 — Agente de coleta automática do portal
 - [ ] TCC-22 — Busca lexical e híbrida
