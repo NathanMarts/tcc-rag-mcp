@@ -17,7 +17,7 @@ export class SemanticSearchController {
   constructor(private readonly searchService: SemanticSearchService) {}
 
   @Post()
-  search(
+  async search(
     @Param("processingRunId", new ParseUUIDPipe()) processingRunId: string,
     @Body() body: SearchRequest,
   ) {
