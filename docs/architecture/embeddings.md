@@ -1,6 +1,6 @@
 # EmbeddingProvider — primeiro incremento do TCC-09
 
-**Status:** adaptador e contrato validados localmente (27 testes unitários, lint/build aprovados) e CI verde em 21/11/2026. Persistência pgvector publicada, aguardando validação de integração.
+**Status:** adaptador e contrato validados (27 unitários); persistência pgvector validada (10 testes de integração) com lint/build e CI verdes em 21/11/2026. Orquestração de geração em lotes publicada, aguardando testes locais/CI.
 
 ## Decisão existente
 
@@ -106,3 +106,32 @@ npm run test:integration
 ```
 
 Com esses três novos cenários, o resultado esperado é **10 testes de integração**. Este incremento não adiciona jobs ou endpoint de indexação e não usa chaves de API.
+
+## Quarto incremento — coordenação da geração a partir de chunks
+
+Arquivos:
+- `src/embeddings/embedding-model-identity.ts`: representação estável e sem credenciais da identidade/configuração do modelo, compartilhada entre a consulta de embeddings já existentes e a persistência.
+- `src/embeddings/chunk-embedding-generation.service.ts`: coordena leitura de chunks, geração de embeddings e persistência.
+
+Fluxo de `generate(processingRunId)`:
+
+1. Verifica que a `ProcessingRun` existe e está `READY`, e carrega seus chunks em ordem de `chunkIndex`.
+2. Confere se o modelo/configuração **já possui embeddings para todos os chunks**; nesse caso retorna o resultado reutilizado sem chamada ao provedor. Se houver só parte dos chunks, rejeita para revisão.
+3. Divide os textos em lotes sequenciais de até **100** e chama `EmbeddingService.embedDocuments`, que valida a quantidade/ordem/dimensões.
+4. Somente depois de todos os lotes gerados chama `ChunkEmbeddingStorageService.saveRun`, que faz persistência transacional de tudo ou nada.
+
+Os **7 novos testes unitários** usam provedor falso, não utilizam `OPENAI_API_KEY`, não fazem chamadas externas e não criam dados reais.
+
+**Observações:** sem lock distribuído abrangendo as chamadas pagas, execuções simultâneas podem gerar custos duplicados antes de chegarem à transação de persistência. O serviço ainda **não é executado pelo worker** e não é endpoint HTTP; as próximas entregas introduzirão fila específica e testes E2E com um provedor injetado/simulado. Não implementar ativação de versão ativa do documento até garantir cobertura total dos embeddings.
+
+### Validação desta etapa
+
+```powershell
+git pull origin main
+npm run lint
+npm run build
+npm run test:unit
+npm run test:integration
+```
+
+Esperado: **34 testes unitários** (27 anteriores + 7 novos) e **10 testes de integração**. A implementação nova não realiza chamadas pagas durante testes.
