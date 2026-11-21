@@ -11,7 +11,7 @@
 ## Épico 2 — Ingestão
 - [ ] TCC-05 — Upload de PDF
 - [ ] TCC-06 — Extração com preservação das páginas
-- [ ] TCC-07 — Recursive Chunking: algoritmo, persistência, fila HTTP/BullMQ e E2E validados localmente (11 unitários, 7 integração, 1 E2E em 21/11/2026); recuperação por lock de banco e testes de retomada/concorrência aprovados localmente e na CI; execução GitHub Actions ainda falha no npm audit --audit-level=high
+- [x] TCC-07 — Recursive Chunking: algoritmo, ChunkSpan, persistência, BullMQ e E2E concluídos para V0; 11 testes unitários, 7 de integração e 1 E2E aprovados localmente e CI verde em 21/11/2026. Melhoria futura: teste de encerramento real do worker e reconciliação de jobs perdidos.
 - [ ] TCC-08 — Persistência e rastreabilidade
 
 ## Épico 3 — Indexação
