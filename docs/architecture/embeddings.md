@@ -1,6 +1,6 @@
 # EmbeddingProvider — primeiro incremento do TCC-09
 
-**Status:** contrato validado localmente (18/18 unitários e lint verde em 21/11/2026). Adaptador HTTP da OpenAI e nove novos testes publicados, aguardando validação local/CI.
+**Status:** adaptador e contrato validados localmente (27 testes unitários, lint/build aprovados) e CI verde em 21/11/2026. Persistência pgvector publicada, aguardando validação de integração.
 
 ## Decisão existente
 
@@ -72,3 +72,37 @@ npm run test:unit
 ```
 
 Se todos passarem, o total esperado será **27 testes unitários**. Ainda não implementamos persistência em `ChunkEmbedding`, controle de custos nem geração automática no worker.
+
+## Terceiro incremento — armazenamento de vetores (TCC-10)
+
+Arquivo: `src/embeddings/chunk-embedding-storage.service.ts`.
+
+- A API interna `saveRun(processingRunId, model, entries)` **não chama a OpenAI** e recebe os vetores já gerados.
+- Recebe exatamente um vetor para cada chunk de uma `ProcessingRun` em status `READY`. Rejeita lote incompleto, identificadores duplicados, chunks de outra execução e valores NaN/Infinity/fora do alcance de float32.
+- Para a V0, só aceita **1536 dimensões**, compatíveis com a coluna existente `vector(1536)`; outros tamanhos exigem evolução de schema.
+- Registra `EmbeddingModel` com `provider`, `modelName`, `dimensions` e hash SHA-256 estável da configuração sem credenciais. O mesmo modelo/configuração pode ser reutilizado entre execuções.
+- Grava `ChunkEmbedding` usando SQL parametrizado (`$executeRaw`), pois Prisma declara `embedding` como `Unsupported("vector(1536)")`.
+- Serializa gravações concorrentes sobre a mesma ProcessingRun com `SELECT ... FOR UPDATE` e usa uma transação para inserir todos os vetores ou nenhum.
+- **Não sobrescreve** embeddings persistidos para a mesma combinação chunk/modelo. Outro modelo pode ter vetores independentes sobre os mesmos chunks.
+- Não altera `Document.activeProcessingRunId`; a ativação será implementada quando todas as condições de indexação estiverem definidas.
+
+### Testes de integração publicados (a validar)
+
+`test/integration/chunk-embedding-storage.integration.spec.ts` inclui três testes:
+
+1. Gravação real em `vector(1536)`, leitura tipada via `embedding::text` e verificação de metadata.
+2. Rejeição de lotes incompletos, valores inválidos e execução ainda não READY, sem escrita parcial.
+3. Proteção contra sobrescrita de um modelo e persistência paralela de vetores para outro modelo.
+
+### Validação local
+
+Configure **apenas o banco de testes** (`tcc_test`, porta `55433`) e execute:
+
+```powershell
+git pull origin main
+npm run lint
+npm run build
+npm run test:integration
+```
+
+Com esses três novos cenários, o resultado esperado é **10 testes de integração**. Este incremento não adiciona jobs ou endpoint de indexação e não usa chaves de API.
