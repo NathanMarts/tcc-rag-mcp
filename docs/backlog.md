@@ -19,7 +19,7 @@
 - [x] TCC-10 — Armazenamento dos vetores: persistência transacional pgvector, identidade/configHash, proteção contra lotes incompletos e 3 novos testes de integração; 10 testes de integração locais e CI verde em 21/11/2026.
 - [ ] TCC-11 — Busca semântica
 - [ ] TCC-12 — Resultados com referências
-- [ ] TCC-31 — Geração assíncrona de embeddings: serviço de geração em lotes e 7 testes unitários publicados; pendentes validação local/CI, integração BullMQ/worker e E2E com provedor simulado.
+- [ ] TCC-31 — Geração assíncrona de embeddings: geração em lotes validada (34 unitários, 10 integração e CI verde); integração BullMQ/worker, endpoints e E2E com provedor simulado publicados, aguardando validação local e CI.
 
 ## Épico 4 — MCP
 - [ ] TCC-13 — MCP Server
