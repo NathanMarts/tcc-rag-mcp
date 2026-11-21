@@ -5,7 +5,10 @@ import { V0_EMBEDDING_MODEL, type EmbeddingProvider } from "../../src/embeddings
 function fakeProvider(dimensions = 3) {
   const embedDocuments = vi.fn(async (texts: readonly string[]) =>
     texts.map((_, index) => [index + 1, 0.25, -0.5]));
-  const embedQuery = vi.fn(async (_text: string) => [0, 0.5, -1]);
+  const embedQuery = vi.fn(async (text: string) => {
+    if (!text.trim()) throw new Error("Consulta vazia.");
+    return [0, 0.5, -1];
+  });
   const provider: EmbeddingProvider = {
     model: { provider: "fake", modelName: "fake-model", dimensions },
     embedDocuments, embedQuery,
