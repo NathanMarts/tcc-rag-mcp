@@ -3,15 +3,16 @@ import "dotenv/config";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { Test } from "@nestjs/testing";
-import { NestFactory } from "@nestjs/core";
 import type { INestApplication, INestApplicationContext } from "@nestjs/common";
 import request from "supertest";
 import { AppModule } from "../../src/app.module.js";
 import { WorkerModule } from "../../src/worker.module.js";
 import { PrismaService } from "../../src/database/prisma.service.js";
+import { EMBEDDING_PROVIDER } from "../../src/embeddings/embedding-provider.token.js";
+import { V0_EMBEDDING_MODEL } from "../../src/embeddings/embedding-provider.js";
 
 describe("E2E: HTTP → BullMQ → Worker → Page", () => {
   let app: INestApplication;
@@ -19,15 +20,27 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
   let prisma: PrismaService;
   let storageRoot: string;
   let documentId: string | undefined;
+  const fakeEmbedding = vi.fn(async (texts: readonly string[]) =>
+    texts.map(() => Array.from({ length: 1536 }, (_, i) => i === 0 ? 1 : 0)));
+  const priorEmbeddingJobsFlag = process.env.EMBEDDING_JOBS_ENABLED;
 
   beforeAll(async () => {
     if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL obrigatório para E2E");
+    process.env.EMBEDDING_JOBS_ENABLED = "true";
     storageRoot = await mkdtemp(join(tmpdir(), "tcc-e2e-"));
     process.env.DOCUMENT_STORAGE_PATH = storageRoot;
     const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = testingModule.createNestApplication();
     await app.init();
-    worker = await NestFactory.createApplicationContext(WorkerModule, { logger: false });
+    const workerModule = await Test.createTestingModule({ imports: [WorkerModule] })
+      .overrideProvider(EMBEDDING_PROVIDER)
+      .useValue({
+        model: V0_EMBEDDING_MODEL,
+        embedDocuments: fakeEmbedding,
+        embedQuery: async () => Array.from({ length: 1536 }, (_, i) => i === 0 ? 1 : 0),
+      })
+      .compile();
+    worker = await workerModule.init();
     prisma = app.get(PrismaService);
   });
 
@@ -45,15 +58,29 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
       const chunks = await prisma.chunk.findMany({
         where: { processingRunId: { in: processingIds } }, select: { id: true },
       });
-      await prisma.chunkSpan.deleteMany({ where: { chunkId: { in: chunks.map((chunk) => chunk.id) } } });
+      const chunkIds = chunks.map((chunk) => chunk.id);
+      const modelRows = await prisma.chunkEmbedding.findMany({
+        where: { chunkId: { in: chunkIds } },
+        select: { embeddingModelId: true },
+      });
+      await prisma.chunkEmbedding.deleteMany({ where: { chunkId: { in: chunkIds } } });
+      await prisma.chunkSpan.deleteMany({ where: { chunkId: { in: chunkIds } } });
       await prisma.chunk.deleteMany({ where: { processingRunId: { in: processingIds } } });
       await prisma.processingRun.deleteMany({ where: { id: { in: processingIds } } });
       await prisma.page.deleteMany({ where: { extractionRunId: { in: runIds } } });
       await prisma.extractionRun.deleteMany({ where: { documentId } });
       await prisma.document.deleteMany({ where: { id: documentId } });
+      await prisma.embeddingModel.deleteMany({
+        where: {
+          id: { in: [...new Set(modelRows.map((row) => row.embeddingModelId))] },
+          embeddings: { none: {} },
+        },
+      });
     }
     if (app) await app.close();
     if (storageRoot) await rm(storageRoot, { recursive: true, force: true });
+    if (priorEmbeddingJobsFlag === undefined) delete process.env.EMBEDDING_JOBS_ENABLED;
+    else process.env.EMBEDDING_JOBS_ENABLED = priorEmbeddingJobsFlag;
   });
 
   it("envia PDF e extrai duas páginas com referência correta", async () => {
@@ -133,5 +160,43 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
       }).join("");
       expect(rebuilt).toBe(chunk.content);
     }
+
+    // Queue embedding generation from the persisted chunks. The worker's
+    // provider is overridden with a deterministic fake: no external calls.
+    const enqueued = await request(app.getHttpServer())
+      .post(`/processings/${processingRunId}/embeddings`)
+      .expect(201);
+    expect(enqueued.body.status).toBe("QUEUED");
+
+    let embeddingStatus: {
+      indexed: boolean; storedCount: number; chunkCount: number;
+      queueState: string; embeddingModelId: string | null;
+    } | undefined;
+    const embeddingDeadline = Date.now() + 30_000;
+    while (Date.now() < embeddingDeadline) {
+      const response = await request(app.getHttpServer())
+        .get(`/processings/${processingRunId}/embeddings`)
+        .expect(200);
+      embeddingStatus = response.body;
+      if (embeddingStatus?.indexed) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+
+    expect(embeddingStatus?.indexed).toBe(true);
+    expect(embeddingStatus?.storedCount).toBe(processing!.chunks.length);
+    expect(embeddingStatus?.embeddingModelId).toBeTruthy();
+    expect(fakeEmbedding).toHaveBeenCalled();
+    const count = await prisma.chunkEmbedding.count({
+      where: { chunk: { processingRunId } },
+    });
+    expect(count).toBe(processing!.chunks.length);
+
+    // A second request must not re-run the paid provider.
+    const invocations = fakeEmbedding.mock.calls.length;
+    const repeated = await request(app.getHttpServer())
+      .post(`/processings/${processingRunId}/embeddings`)
+      .expect(201);
+    expect(repeated.body.status).toBe("READY");
+    expect(fakeEmbedding).toHaveBeenCalledTimes(invocations);
   });
 });
