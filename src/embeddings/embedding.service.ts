@@ -1,11 +1,14 @@
+import { Inject, Injectable } from "@nestjs/common";
 import type { EmbeddingModelDescriptor, EmbeddingProvider, EmbeddingVector } from "./embedding-provider.js";
+import { EMBEDDING_PROVIDER } from "./embedding-provider.token.js";
 
 /**
  * Application-level validation, independent of OpenAI, queues and persistence.
  * Reject malformed provider responses before writing them to pgvector.
  */
+@Injectable()
 export class EmbeddingService {
-  constructor(private readonly provider: EmbeddingProvider) {
+  constructor(@Inject(EMBEDDING_PROVIDER) private readonly provider: EmbeddingProvider) {
     this.validateModel(provider.model);
   }
 
