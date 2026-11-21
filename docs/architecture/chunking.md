@@ -71,7 +71,7 @@ npm run test:integration
 
 **Limitações conhecidas antes da aprovação final:**
 
-- Se o processo morrer após marcar uma ProcessingRun como `PROCESSING`, um job recuperado pelo BullMQ não consegue reclamá-la automaticamente e pode falhar; projetar mecanismo de lease/recuperação antes de considerar o pipeline plenamente tolerante a interrupções.
+- **Atualizado no quarto incremento:** o chunking agora aceita retomada de PROCESSING com lock transacional no PostgreSQL; ainda é necessário validar os testes novos e cobrir interrupção real do processo.
 - Esta fase não publica embeddings, não ativa automaticamente versões e não implementa autorização nos endpoints.
 - O processamento ainda grava um chunk por operação Prisma dentro de transação: revisar desempenho e timeouts para PDFs grandes.
 - A verificação de status do worker não substitui uma integração entre commits de banco e publicação Redis (outbox/reconciliação futura).
@@ -89,3 +89,21 @@ npm run test:e2e
 ```
 
 A confirmação de execução da CI deve ser feita em GitHub Actions; arquivos publicados não equivalem a testes aprovados.
+
+## Quarto incremento — recuperação após interrupção do worker (21/11/2026)
+
+O método `ChunkingService.execute` passa a adquirir um **bloqueio de linha no PostgreSQL** (`SELECT ... FOR UPDATE`) dentro da mesma transação que grava `Chunk`, `ChunkSpan` e o estado `READY`.
+
+- Duas tentativas da mesma `ProcessingRun` são serializadas pelo lock da linha.
+- Se um worker cair durante a transação, o PostgreSQL desfaz os writes parciais e libera o lock; uma entrega posterior do BullMQ pode retomar a execução, inclusive quando o registro permaneceu em `PROCESSING`.
+- Se a primeira tentativa já concluiu, a tentativa seguinte retorna o resultado `READY` sem inserir novos chunks.
+- Uma execução com status incompleto e chunks já persistidos é rejeitada para revisão, sem alterar o histórico.
+- A retomada depende da **redelivery pelo BullMQ**. Isto não equivale a reconciliar jobs permanentemente perdidos no Redis ou a garantir execução exatamente uma vez entre banco e fila.
+
+### Testes adicionados
+
+`test/integration/chunking.integration.spec.ts` inclui:
+1. Retomada de uma `ProcessingRun` marcada `PROCESSING` sem chunks (simulação de interrupção entre estados), com repetição idempotente.
+2. Duas chamadas simultâneas a `execute` para a mesma versão, com validação de índices únicos e ausência de duplicação.
+
+**Pendente:** esses novos testes precisam passar localmente e no GitHub Actions. Ainda não fizemos teste de morte real do processo do sistema operacional, nem cobrimos recuperação da fila de extração. Testes de timeout e interrupções reais serão avaliados antes de operação fora da prova de conceito.
