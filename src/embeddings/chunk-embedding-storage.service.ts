@@ -51,7 +51,7 @@ export class ChunkEmbeddingStorageService {
       }
       seen.add(entry.chunkId);
       if (!Array.isArray(entry.vector) || entry.vector.length !== STORAGE_DIMENSIONS
-        || !entry.vector.every((value) =>
+        || !entry.vector.every((value: unknown) =>
           typeof value === "number" && Number.isFinite(value) && Number.isFinite(Math.fround(value)))) {
         throw new BadRequestException("Embedding inválido: esperados 1536 números finitos compatíveis com float32.");
       }
