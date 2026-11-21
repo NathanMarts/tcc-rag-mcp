@@ -15,8 +15,8 @@
 - [ ] TCC-08 — Persistência e rastreabilidade
 
 ## Épico 3 — Indexação
-- [ ] TCC-09 — EmbeddingProvider OpenAI: contrato validado (18 unitários totais e lint local); adaptador HTTP OpenAI com retries limitados, validação de índices/vetores e 9 novos testes mockados publicado; aguardando validação local/CI; persistência pgvector em TCC-10
-- [ ] TCC-10 — Armazenamento dos vetores
+- [x] TCC-09 — EmbeddingProvider OpenAI: contrato, adaptador HTTP, respostas validadas, retries e rate limits testados com mocks; 27 testes unitários locais e CI aprovada em 21/11/2026. Integração live fica como teste manual opcional e controlado.
+- [ ] TCC-10 — Armazenamento dos vetores: serviço transacional de gravação pgvector com modelo/configHash e três testes de integração publicados; aguarda validação local/CI e posterior orquestração da indexação
 - [ ] TCC-11 — Busca semântica
 - [ ] TCC-12 — Resultados com referências
 
