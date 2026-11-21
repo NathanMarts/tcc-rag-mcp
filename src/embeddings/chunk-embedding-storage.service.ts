@@ -1,14 +1,14 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service.js";
 import type { EmbeddingModelDescriptor, EmbeddingVector } from "./embedding-provider.js";
+import { embeddingModelIdentity, V0_VECTOR_DIMENSIONS } from "./embedding-model-identity.js";
 
 export interface ChunkEmbeddingInput {
   readonly chunkId: string;
   readonly vector: EmbeddingVector;
 }
 
-const STORAGE_DIMENSIONS = 1536;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function pgVectorLiteral(vector: EmbeddingVector): string {
@@ -36,7 +36,7 @@ export class ChunkEmbeddingStorageService {
       throw new BadRequestException("Identificador de ProcessingRun inválido.");
     }
     if (!model || !model.provider?.trim() || !model.modelName?.trim()
-      || model.dimensions !== STORAGE_DIMENSIONS) {
+      || model.dimensions !== V0_VECTOR_DIMENSIONS) {
       throw new BadRequestException("O armazenamento V0 exige modelo identificado com 1536 dimensões.");
     }
     if (!Array.isArray(entries) || entries.length === 0) {
@@ -50,24 +50,14 @@ export class ChunkEmbeddingStorageService {
         throw new BadRequestException("Os identificadores dos chunks devem ser UUIDs únicos.");
       }
       seen.add(entry.chunkId);
-      if (!Array.isArray(entry.vector) || entry.vector.length !== STORAGE_DIMENSIONS
+      if (!Array.isArray(entry.vector) || entry.vector.length !== V0_VECTOR_DIMENSIONS
         || !entry.vector.every((value: unknown) =>
           typeof value === "number" && Number.isFinite(value) && Number.isFinite(Math.fround(value)))) {
         throw new BadRequestException("Embedding inválido: esperados 1536 números finitos compatíveis com float32.");
       }
     }
 
-    const provider = model.provider.trim();
-    const modelName = model.modelName.trim();
-    // Stable serialization of the configuration affecting vector representation.
-    // No authentication information enters this metadata or its hash.
-    const config = {
-      provider,
-      model: modelName,
-      dimensions: STORAGE_DIMENSIONS,
-      encoding_format: "float",
-    };
-    const configHash = createHash("sha256").update(JSON.stringify(config)).digest("hex");
+    const { provider, modelName, dimensions, config, configHash } = embeddingModelIdentity(model);
 
     return this.prisma.$transaction(async (tx) => {
       // Serialize concurrent writes for the same processing version.
@@ -98,12 +88,12 @@ export class ChunkEmbeddingStorageService {
       const embeddingModel = await tx.embeddingModel.upsert({
         where: {
           provider_modelName_dimensions_configHash: {
-            provider, modelName, dimensions: STORAGE_DIMENSIONS, configHash,
+            provider, modelName, dimensions, configHash,
           },
         },
         update: {},
         create: {
-          provider, modelName, dimensions: STORAGE_DIMENSIONS, configHash, config,
+          provider, modelName, dimensions, configHash, config,
         },
       });
 
