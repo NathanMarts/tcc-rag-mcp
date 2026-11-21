@@ -214,7 +214,7 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
     const searchResponse = await request(app.getHttpServer())
       .post(`/processings/${processingRunId}/search`)
       .send({ query: "Primeira pagina de teste", limit: 3 })
-      .expect(201);
+      .expect(200);
     const hits = searchResponse.body as Array<{
       chunkId: string; chunkIndex: number; content: string; score: number;
     }>;
