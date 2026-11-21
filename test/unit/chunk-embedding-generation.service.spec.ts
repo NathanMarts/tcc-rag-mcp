@@ -115,8 +115,11 @@ describe("ChunkEmbeddingGenerationService — orquestração", () => {
 
   it("não persiste lote parcial se uma chamada posterior falhar", async () => {
     const { service, embedDocuments, saveRun } = fixture(101);
-    embedDocuments.mockRejectedValueOnce(new Error("HTTP 429"));
+    embedDocuments
+      .mockResolvedValueOnce(Array.from({ length: 100 }, () => Array.from({ length: 1536 }, () => 0.125)))
+      .mockRejectedValueOnce(new Error("HTTP 429"));
     await expect(service.generate(processingRunId)).rejects.toThrow("HTTP 429");
+    expect(embedDocuments).toHaveBeenCalledTimes(2);
     expect(saveRun).not.toHaveBeenCalled();
   });
 });
