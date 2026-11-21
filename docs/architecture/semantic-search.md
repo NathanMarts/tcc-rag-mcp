@@ -60,7 +60,7 @@ Exemplo de corpo JSON:
 }
 ```
 
-Retorna uma lista de resultados com `chunkId`, `chunkIndex`, `content` e `score`. Os resultados ainda **não** incluem as referências às páginas, que serão implementadas no TCC-12. A busca permanece limitada à `ProcessingRun` informada e inteiramente indexada.
+Retorna **HTTP 200** e uma lista de resultados com `chunkId`, `chunkIndex`, `content` e `score`. Os resultados ainda **não** incluem as referências às páginas, que serão implementadas no TCC-12. A busca permanece limitada à `ProcessingRun` informada e inteiramente indexada.
 
 - Implementação: `src/search/semantic-search.controller.ts` e `src/search/semantic-search.module.ts`, registrados em `AppModule`.
 - **Chamada paga opt-in:** define `SEMANTIC_SEARCH_ENABLED=true` na API, somente em ambiente local/controlado; na ausência dessa configuração o endpoint responde HTTP 503 sem consultar a OpenAI.
