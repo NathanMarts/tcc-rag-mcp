@@ -135,3 +135,35 @@ npm run test:integration
 ```
 
 Esperado: **34 testes unitários** (27 anteriores + 7 novos) e **10 testes de integração**. A implementação nova não realiza chamadas pagas durante testes.
+
+## Quinto incremento — execução assíncrona com BullMQ (publicado, pendente validação)
+
+Arquivos: `embedding-provider.token.ts`, `embedding.processor.ts`, `embeddings-worker.module.ts`, `embedding-queue.service.ts`, `embedding.controller.ts` e `embeddings-api.module.ts`.
+
+- A fila `document-embeddings` executa `generate-embeddings` no worker; `processingRunId` identifica o job, evitando duplicações simples.
+- `POST /processings/:processingRunId/embeddings` pede a indexação e `GET /processings/:processingRunId/embeddings` expõe progresso (estado BullMQ, número de chunks, número de vetores, `indexed`).
+- A API **não inicia jobs pagos por padrão**. Exige `EMBEDDING_JOBS_ENABLED=true` no ambiente; o worker instancia o adaptador OpenAI apenas ao executar uma solicitação. A chave `OPENAI_API_KEY` fica exclusivamente no ambiente do worker.
+- O teste E2E injeta um `EmbeddingProvider` fictício com vetor determinístico de 1536 dimensões. Garante que upload → extração → chunking → fila → geração → pgvector funciona sem uso da OpenAI.
+- A `ProcessingRun.status` continua representando o **chunking** e permanece `READY` após a geração; o estado de indexação é separado e observado por contagem de vetores e estado BullMQ.
+- O job configura até 3 tentativas com backoff. Uma indexação completa existente é reutilizada; processamento parcial é bloqueado para investigação.
+
+### Segurança e limites
+
+Este protótipo ainda **não possui autenticação nos endpoints**. Não configurar `EMBEDDING_JOBS_ENABLED=true` em uma API pública sem limitar acesso, autenticar usuários e limitar custos. A política de limite total de tokens e orçamento ainda não foi implementada.
+
+A persistência dos embeddings é transacional, porém uma nova execução concorrente pode gerar chamadas externas duplicadas antes de tentar salvar os vetores. Jobs marcados como failed podem exigir recuperação/manual reenqueue; a V0 ainda não garante entrega exatamente uma vez nem reconciliação de filas perdidas.
+
+### Validação do incremento
+
+Com `DATABASE_URL` e `REDIS_*` apontando somente aos serviços de **teste**, executar:
+
+```powershell
+git pull origin main
+npm run lint
+npm run build
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+```
+
+Esperado: **39 unitários, 10 integração e 1 E2E**, que agora inclui indexação com provedor simulado. Não é necessário definir `OPENAI_API_KEY` para executar os testes. Aguardamos confirmação dos testes e GitHub Actions antes de concluir TCC-31.
