@@ -3,7 +3,7 @@ import { PrismaService } from "../database/prisma.service.js";
 import { EmbeddingService } from "../embeddings/embedding.service.js";
 import { embeddingModelIdentity, V0_VECTOR_DIMENSIONS } from "../embeddings/embedding-model-identity.js";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_RESULTS = 20;
 
 export interface SemanticSearchHit {
