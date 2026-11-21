@@ -68,46 +68,77 @@ export class ChunkingService {
   }
 
   /**
-   * Worker entry point: atomically claim a queued run, persist chunks and spans
-   * transactionally, and publish READY only if all writes succeed.
-   * Only one execution may claim a QUEUED run.
+   * A worker can resume a run left in PROCESSING after a crash.
+   * Row-level locking serializes concurrent/recovered attempts; the transaction
+   * either writes all chunks + READY or rolls all writes back.
    */
   async execute(processingRunId: string) {
-    const run = await this.prisma.processingRun.findUnique({
+    const initial = await this.prisma.processingRun.findUnique({
       where: { id: processingRunId },
+      select: { id: true },
     });
-    if (!run) throw new NotFoundException("ProcessingRun não encontrada.");
-    if (run.status === "READY") {
-      const chunkCount = await this.prisma.chunk.count({ where: { processingRunId } });
-      return { processingRunId, extractionRunId: run.extractionRunId, status: "READY" as const, chunkCount };
-    }
-
-    const claimed = await this.prisma.processingRun.updateMany({
-      where: { id: processingRunId, status: { in: ["QUEUED", "FAILED"] } },
-      data: { status: "PROCESSING", startedAt: new Date(), finishedAt: null, errorMessage: null },
-    });
-    if (claimed.count !== 1) {
-      throw new ConflictException("Processamento já está em execução ou não pode ser retomado.");
-    }
+    if (!initial) throw new NotFoundException("ProcessingRun não encontrada.");
 
     try {
-      const extraction = await this.loadExtraction(run.extractionRunId);
-      const options: ChunkingOptions = {
-        chunkSize: run.chunkSize,
-        chunkOverlap: run.chunkOverlap,
-        unit: "CHARACTER",
-      };
-      const drafts = this.strategy.split(
-        extraction.pages.map(({ id, number, content }) => ({ id, number, content })),
-        options,
-      );
+      return await this.prisma.$transaction(async (tx) => {
+        // Serialize attempts even if BullMQ re-delivers a stalled job while
+        // the previous worker is still alive. PostgreSQL releases the lock on
+        // commit, rollback or connection termination.
+        await tx.$queryRaw`
+          SELECT id FROM processing_runs
+          WHERE id = ${processingRunId}::uuid
+          FOR UPDATE
+        `;
 
-      await this.prisma.$transaction(async (tx) => {
-        // Retried runs are safe: no partially committed chunks survive a failed transaction.
+        const run = await tx.processingRun.findUniqueOrThrow({
+          where: { id: processingRunId },
+        });
+
+        if (run.status === "READY") {
+          const chunkCount = await tx.chunk.count({ where: { processingRunId } });
+          return { processingRunId, extractionRunId: run.extractionRunId, status: "READY" as const, chunkCount };
+        }
+        if (!["QUEUED", "FAILED", "PROCESSING"].includes(run.status)) {
+          throw new ConflictException("ProcessingRun não pode ser executada neste estado.");
+        }
+        if (run.chunkingStrategy !== CHUNKING_STRATEGY_NAME
+          || run.strategyVersion !== CHUNKING_STRATEGY_VERSION
+          || run.chunkUnit !== "CHARACTER") {
+          throw new ConflictException("Estratégia/versão de processamento incompatível.");
+        }
+
+        await tx.processingRun.update({
+          where: { id: processingRunId },
+          data: { status: "PROCESSING", startedAt: new Date(), finishedAt: null, errorMessage: null },
+        });
+
+        const extraction = await tx.extractionRun.findUnique({
+          where: { id: run.extractionRunId },
+          include: { pages: { orderBy: { number: "asc" } } },
+        });
+        if (!extraction || extraction.status !== "READY") {
+          throw new ConflictException("ExtractionRun não está READY.");
+        }
+        if (!extraction.pages.some((page) => page.content.length > 0)) {
+          throw new BadRequestException("A extração não contém texto para gerar chunks.");
+        }
+
+        const drafts = this.strategy.split(
+          extraction.pages.map(({ id, number, content }) => ({ id, number, content })),
+          { chunkSize: run.chunkSize, chunkOverlap: run.chunkOverlap, unit: "CHARACTER" },
+        );
+
+        // A previous interrupted transaction cannot leave committed chunks.
+        // If a FAILED/PROCESSING run has chunks, refuse to overwrite history.
+        const existing = await tx.chunk.count({ where: { processingRunId } });
+        if (existing !== 0) {
+          throw new ConflictException("Execução incompleta possui chunks persistidos; revisão necessária.");
+        }
+
         for (const draft of drafts) {
           await tx.chunk.create({
             data: {
-              processingRunId: run.id,
+              processingRunId,
               chunkIndex: draft.chunkIndex,
               content: draft.content,
               spans: {
@@ -123,17 +154,19 @@ export class ChunkingService {
             },
           });
         }
-        await tx.processingRun.update({
-          where: { id: run.id },
-          data: { status: "READY", finishedAt: new Date() },
-        });
-      }, { timeout: 120_000 });
 
-      return { processingRunId, extractionRunId: run.extractionRunId, status: "READY" as const, chunkCount: drafts.length };
+        await tx.processingRun.update({
+          where: { id: processingRunId },
+          data: { status: "READY", finishedAt: new Date(), errorMessage: null },
+        });
+
+        return { processingRunId, extractionRunId: run.extractionRunId, status: "READY" as const, chunkCount: drafts.length };
+      }, { timeout: 120_000, maxWait: 120_000 });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      // A concurrent retry might have completed successfully; never demote READY.
       await this.prisma.processingRun.updateMany({
-        where: { id: processingRunId, status: "PROCESSING" },
+        where: { id: processingRunId, status: { in: ["PROCESSING", "QUEUED", "FAILED"] } },
         data: { status: "FAILED", finishedAt: new Date(), errorMessage: message.slice(0, 2000) },
       });
       throw error;
