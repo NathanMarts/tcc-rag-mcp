@@ -3,6 +3,7 @@ import { BullModule } from "@nestjs/bullmq";
 
 export const DOCUMENT_EXTRACTION_QUEUE = "document-extraction";
 export const CHUNKING_QUEUE = "document-chunking";
+export const EMBEDDING_QUEUE = "document-embeddings";
 
 @Global()
 @Module({
@@ -16,6 +17,7 @@ export const CHUNKING_QUEUE = "document-chunking";
     }),
     BullModule.registerQueue({ name: DOCUMENT_EXTRACTION_QUEUE }),
     BullModule.registerQueue({ name: CHUNKING_QUEUE }),
+    BullModule.registerQueue({ name: EMBEDDING_QUEUE }),
   ],
   exports: [BullModule],
 })
