@@ -15,7 +15,7 @@
 - [ ] TCC-08 — Persistência e rastreabilidade
 
 ## Épico 3 — Indexação
-- [ ] TCC-09 — EmbeddingProvider OpenAI
+- [ ] TCC-09 — EmbeddingProvider OpenAI: contrato independente de fornecedor e validações de entrada/saída com 7 testes unitários publicados; aguardando build, testes e CI; próximo adaptador OpenAI
 - [ ] TCC-10 — Armazenamento dos vetores
 - [ ] TCC-11 — Busca semântica
 - [ ] TCC-12 — Resultados com referências
