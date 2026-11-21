@@ -104,4 +104,49 @@ describe("ChunkingService — persistência e proveniência", () => {
     })).rejects.toThrow("READY");
     expect(await prisma.processingRun.count({ where: { extractionRunId: extraction.id } })).toBe(0);
   });
+  it("retoma processamento interrompido sem duplicar chunks", async () => {
+    const extraction = await seed();
+    const service = new ChunkingService(prisma as never);
+    const run = await service.prepare(extraction.id, {
+      chunkSize: 22, chunkOverlap: 4, unit: "CHARACTER",
+    });
+
+    // Simulate a worker that died after claiming the run, before committing chunks.
+    await prisma.processingRun.update({
+      where: { id: run.processingRunId },
+      data: { status: "PROCESSING", startedAt: new Date() },
+    });
+
+    const recovered = await service.execute(run.processingRunId);
+    expect(recovered.status).toBe("READY");
+    expect(recovered.chunkCount).toBeGreaterThan(1);
+    const again = await service.execute(run.processingRunId);
+    expect(again).toEqual(recovered);
+    expect(await prisma.chunk.count({ where: { processingRunId: run.processingRunId } }))
+      .toBe(recovered.chunkCount);
+  });
+
+  it("serializa duas tentativas simultâneas da mesma ProcessingRun", async () => {
+    const extraction = await seed();
+    const service = new ChunkingService(prisma as never);
+    const run = await service.prepare(extraction.id, {
+      chunkSize: 19, chunkOverlap: 3, unit: "CHARACTER",
+    });
+
+    const [first, second] = await Promise.all([
+      service.execute(run.processingRunId),
+      service.execute(run.processingRunId),
+    ]);
+
+    expect(first.status).toBe("READY");
+    expect(second).toEqual(first);
+    const chunks = await prisma.chunk.findMany({
+      where: { processingRunId: run.processingRunId },
+      include: { spans: true },
+    });
+    expect(chunks).toHaveLength(first.chunkCount);
+    expect(new Set(chunks.map((chunk) => chunk.chunkIndex)).size).toBe(chunks.length);
+    expect(chunks.every((chunk) => chunk.spans.length > 0)).toBe(true);
+  });
+
 });
