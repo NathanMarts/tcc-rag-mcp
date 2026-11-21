@@ -23,22 +23,31 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
   const fakeEmbedding = vi.fn(async (texts: readonly string[]) =>
     texts.map(() => Array.from({ length: 1536 }, (_, i) => i === 0 ? 1 : 0)));
   const priorEmbeddingJobsFlag = process.env.EMBEDDING_JOBS_ENABLED;
+  const priorSearchFlag = process.env.SEMANTIC_SEARCH_ENABLED;
+  const fakeQuery = vi.fn().mockResolvedValue(
+    Array.from({ length: 1536 }, (_, i) => i === 0 ? 1 : 0),
+  );
 
   beforeAll(async () => {
     if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL obrigatório para E2E");
     process.env.EMBEDDING_JOBS_ENABLED = "true";
+    process.env.SEMANTIC_SEARCH_ENABLED = "true";
     storageRoot = await mkdtemp(join(tmpdir(), "tcc-e2e-"));
     process.env.DOCUMENT_STORAGE_PATH = storageRoot;
-    const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const fakeProvider = {
+      model: V0_EMBEDDING_MODEL,
+      embedDocuments: fakeEmbedding,
+      embedQuery: fakeQuery,
+    };
+    const testingModule = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(EMBEDDING_PROVIDER)
+      .useValue(fakeProvider)
+      .compile();
     app = testingModule.createNestApplication();
     await app.init();
     const workerModule = await Test.createTestingModule({ imports: [WorkerModule] })
       .overrideProvider(EMBEDDING_PROVIDER)
-      .useValue({
-        model: V0_EMBEDDING_MODEL,
-        embedDocuments: fakeEmbedding,
-        embedQuery: async () => Array.from({ length: 1536 }, (_, i) => i === 0 ? 1 : 0),
-      })
+      .useValue(fakeProvider)
       .compile();
     worker = await workerModule.init();
     prisma = app.get(PrismaService);
@@ -81,6 +90,8 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
     if (storageRoot) await rm(storageRoot, { recursive: true, force: true });
     if (priorEmbeddingJobsFlag === undefined) delete process.env.EMBEDDING_JOBS_ENABLED;
     else process.env.EMBEDDING_JOBS_ENABLED = priorEmbeddingJobsFlag;
+    if (priorSearchFlag === undefined) delete process.env.SEMANTIC_SEARCH_ENABLED;
+    else process.env.SEMANTIC_SEARCH_ENABLED = priorSearchFlag;
   });
 
   it("envia PDF e extrai duas páginas com referência correta", async () => {
@@ -198,5 +209,29 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
       .expect(201);
     expect(repeated.body.status).toBe("READY");
     expect(fakeEmbedding).toHaveBeenCalledTimes(invocations);
+
+    // Search by cosine similarity in the fully indexed ProcessingRun.
+    const searchResponse = await request(app.getHttpServer())
+      .post(`/processings/${processingRunId}/search`)
+      .send({ query: "Primeira pagina de teste", limit: 3 })
+      .expect(201);
+    const hits = searchResponse.body as Array<{
+      chunkId: string; chunkIndex: number; content: string; score: number;
+    }>;
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.length).toBeLessThanOrEqual(3);
+    expect(hits.every((hit) => hit.score > 0.99)).toBe(true);
+    expect(hits.every((hit) => processing!.chunks.some((chunk) => chunk.content === hit.content)))
+      .toBe(true);
+    expect(fakeQuery).toHaveBeenCalledWith("Primeira pagina de teste");
+
+    // Disabling search must reject requests before calling the paid provider.
+    const searchCount = fakeQuery.mock.calls.length;
+    process.env.SEMANTIC_SEARCH_ENABLED = "false";
+    await request(app.getHttpServer())
+      .post(`/processings/${processingRunId}/search`)
+      .send({ query: "Texto", limit: 2 })
+      .expect(503);
+    expect(fakeQuery).toHaveBeenCalledTimes(searchCount);
   });
 });
