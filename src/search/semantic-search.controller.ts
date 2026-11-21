@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Param, ParseUUIDPipe, Post, ServiceUnavailableException,
+  BadRequestException, Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, ServiceUnavailableException,
 } from "@nestjs/common";
 import { SemanticSearchService } from "./semantic-search.service.js";
 
@@ -17,6 +17,7 @@ export class SemanticSearchController {
   constructor(private readonly searchService: SemanticSearchService) {}
 
   @Post()
+  @HttpCode(HttpStatus.OK)
   async search(
     @Param("processingRunId", new ParseUUIDPipe()) processingRunId: string,
     @Body() body: SearchRequest,
