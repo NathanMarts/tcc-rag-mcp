@@ -34,6 +34,14 @@ O usuário validou manualmente upload, filtros, atualização e acompanhamento d
 
 A identidade visual da interface React agora utiliza **grafite noturno, prata névoa e laranja incandescente** na proporção visual de referência **60/30/10** (não um percentual obrigatório de pixels). Cores-base: grafite `#12151B`, prata `#DCE0E7` e laranja `#FF5A1F`. A referência aprovada usa áreas planas de prata nos indicadores, no painel de ingestão e nos documentos, com letras escuras sobre a prata, sidebar/fundo em grafite e CTA/etapas em laranja. **Sem textura metálica, glow, reflexos ou gradientes.** Estados de erro permanecem vermelhos por clareza. O layout mantém os dados reais: não inventar métricas, barra temporal, telas ou permissões a partir da referência.
 
+### Identidade dos PDFs e progressão visual
+
+A lista e o campo de ingestão usam o ícone PNG transparente `apps/backoffice/public/assets/pdf-document.png` (servido localmente em `/backoffice/assets/pdf-document.png` após o build Vite), no estilo da referência aprovada: folha cinza com canto dobrado e selo laranja "PDF", sem moldura escura.
+
+O componente `apps/backoffice/src/components/PipelineTimeline.tsx` substitui as três barras independentes por uma **linha de três etapas conectadas**: Extração → Chunking → Embeddings. Ícones circulares distinguem concluído (check laranja), na fila/em execução (contorno ou indicador animado), aguardando (cinza) e erro (vermelho). Não é mostrado percentual fictício para extração ou chunking, pois seus jobs são observados por estados persistidos; o único progresso parcial numérico possível é a razão real embeddings armazenados/esperados.
+
+Os badges da lista usam verde claro para publicado, azul-prata para indexado, laranja suave para fila/execução, cinza para aguardando e vermelho suave para falha. Os novos elementos mantêm contraste com os painéis prateados.
+
 ### Estados do painel
 
 - **Aguardando:** upload sem processamento iniciado, ou execução sem job ativo e ainda sem índice completo.
