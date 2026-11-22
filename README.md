@@ -12,6 +12,10 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 - PostgreSQL + pgvector, recuperação semântica e referências ao documento/página.
 - MCP Server com ferramentas de pesquisa e leitura; demonstração com fontes.
 
+## Publicação de versões documentais
+- [TCC-32 — Publicar uma versão ativa indexada por documento](docs/architecture/active-processing-run.md). A ativação é explícita (não ocorre automaticamente após o processamento) e está protegida por opção local.
+- A consulta global ao acervo sem IDs será implementada depois, em TCC-33/34.
+
 ## Arquitetura e planejamento
 - [Visão geral](docs/architecture/overview.md)
 - [Backlog da V0](docs/backlog.md)
