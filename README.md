@@ -35,6 +35,11 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 ## Evoluções após a V0
 Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações experimentais e aprofundamento da escrita acadêmica.
 
+## Processamento automático após upload
+- [Fluxo automático upload → extração → chunks → embeddings → publicação](docs/architecture/automatic-ingestion.md).
+- Ativado somente com `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; para publicar automaticamente no acervo, configure também `AUTO_PUBLISH_DOCUMENTS=true` (laboratório local). Sem isso, o upload mantém o fluxo manual anterior.
+- Para PDFs já enviados, existe `POST /documents/:documentId/auto-process`, sem necessidade de novo upload.
+
 ## Como executar
 1. Configure o arquivo `.env` a partir de `.env.example` (não faça commit de credenciais).
 2. Inicie PostgreSQL/pgvector e Redis: `docker compose up -d`.
