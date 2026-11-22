@@ -1,0 +1,75 @@
+{
+  "version": "1.0.0",
+  "collection": "ufrrj-real-public-pdfs-pilot",
+  "description": "Amostra inicial de 5 PDFs públicos oficiais da UFRRJ para avaliação de recuperação documental. Não constitui gabarito nem avaliação concluída.",
+  "provenance": "Links identificados nas páginas oficiais da PROGRAD, PROAES e Biblioteca Central em 2026-11-22.",
+  "documents": [
+    {
+      "id": "matricula-2026-2",
+      "title": "Calendário de Matrículas 2026.2 (retificado)",
+      "filename": "ufrrj_matriculas_2026_2.pdf",
+      "sourceUrl": "https://portal.ufrrj.br/wp-content/uploads/2026/06/calendario-matriculas-2026_2.pdf",
+      "sourcePage": "https://portal.ufrrj.br/2026/",
+      "expectedPages": 3,
+      "topics": [
+        "matrícula",
+        "prazos",
+        "2026.2"
+      ]
+    },
+    {
+      "id": "regulamento-graduacao-2023",
+      "title": "Regulamento da Graduação — Deliberação 117/2023",
+      "filename": "ufrrj_regulamento_graduacao_2023.pdf",
+      "sourceUrl": "https://portal.ufrrj.br/wp-content/uploads/2025/12/regumento_da_graduacao-ufrrj-cepe_20230629.pdf",
+      "sourcePage": "https://portal.ufrrj.br/pro-reitoria-de-graduacao/regulamento-da-graduacao/",
+      "expectedPages": 61,
+      "topics": [
+        "regras acadêmicas",
+        "regulamento",
+        "matrícula",
+        "reintegração"
+      ]
+    },
+    {
+      "id": "deliberacao-522-2025",
+      "title": "Deliberação 522/2025 — Reintegração em cursos",
+      "filename": "ufrrj_deliberacao_522_2025.pdf",
+      "sourceUrl": "https://portal.ufrrj.br/wp-content/uploads/2025/12/delib_522_cepe_2025.pdf",
+      "sourcePage": "https://portal.ufrrj.br/pro-reitoria-de-graduacao/regulamento-da-graduacao/",
+      "expectedPages": 3,
+      "topics": [
+        "deliberação",
+        "reintegração",
+        "alteração normativa"
+      ]
+    },
+    {
+      "id": "edital-auxilios-2026",
+      "title": "Edital 01/2026 COMAE/PROAES — Auxílios estudantis",
+      "filename": "ufrrj_edital_auxilios_01_2026.pdf",
+      "sourceUrl": "https://portalsba.ufrrj.br/sebae/doc_2026/EDITAL-N.%C2%BA-01-2026%E2%80%93DIMAE-PROAES-UFRRJ-INSCRI%C3%87%C3%83O_AUX%C3%8DLIOS_2026-publicado.pdf",
+      "sourcePage": "https://portal.ufrrj.br/proaes-divulga-edital-2026-para-concessao-dos-auxilios-financeiros-e-nao-financeiro-a-alimentacao/",
+      "topics": [
+        "assistência estudantil",
+        "auxílios",
+        "critério de elegibilidade",
+        "2026"
+      ]
+    },
+    {
+      "id": "biblioteca-guia-2025",
+      "title": "Guia do Usuário da Biblioteca Central",
+      "filename": "ufrrj_guia_biblioteca_central.pdf",
+      "sourceUrl": "https://institucional.ufrrj.br/biblioteca/files/2025/06/Guia-do-Usuario-BC-UFRRJ.pdf",
+      "sourcePage": "https://institucional.ufrrj.br/biblioteca/a-biblioteca/dados/",
+      "expectedPages": 2,
+      "topics": [
+        "biblioteca",
+        "empréstimo",
+        "renovação",
+        "normas de uso"
+      ]
+    }
+  ]
+}
