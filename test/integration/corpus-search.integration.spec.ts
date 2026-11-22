@@ -134,6 +134,16 @@ describe("CorpusSearchService — PostgreSQL e pgvector reais", () => {
     const hidden = await createVersion(hiddenId, "Não deve aparecer", [1, 0]);
 
     const { search, embedQuery } = service();
+    // The free MCP inventory must agree with the semantic search's eligibility
+    // and never expose older, unpublished or incompletely indexed versions.
+    const inventory = await search.listActiveDocuments();
+    expect(inventory.total).toBe(2);
+    expect(inventory.truncated).toBe(false);
+    expect(inventory.documents.map((item) => item.originalFilename).sort())
+      .toEqual(["primeiro.pdf", "segundo.pdf"]);
+    expect(inventory.documents.map((item) => item.pageCount)).toEqual([1, 1]);
+    expect(embedQuery).not.toHaveBeenCalled();
+
     const result = await search.search("Qual é o texto?", 2);
     expect(result.searchedDocuments).toBe(2);
     expect(result.results).toHaveLength(2);
@@ -170,6 +180,9 @@ describe("CorpusSearchService — PostgreSQL e pgvector reais", () => {
       data: { activeProcessingRunId: incompatible.run.id },
     });
     const { search, embedQuery } = service();
+    expect(await search.listActiveDocuments()).toEqual({
+      total: 0, truncated: false, documents: [],
+    });
     const result = await search.search("Há algum texto?");
     expect(result.results).toEqual([]);
     expect(result.searchedDocuments).toBe(0);
