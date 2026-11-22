@@ -40,7 +40,7 @@ Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações ex
 
 Nova interface para fazer upload, acompanhar extração, chunking e embeddings em tempo real e publicar/despublicar versões (com permissão administrativa). Veja [configuração e limitações de segurança](docs/backoffice.md).
 
-No `.env`, ative `BACKOFFICE_ENABLED=true` e reinicie a API. Depois abra **http://127.0.0.1:3000/backoffice**. A interface é local, sem autenticação; **não exponha o serviço na rede**. Upload automático com embeddings pagos continua exigindo `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; publicação separada continua controlada por `DOCUMENT_ACTIVATION_ENABLED` / `AUTO_PUBLISH_DOCUMENTS`.
+Frontend React 19 + Vite + Tailwind CSS 4 + componentes no padrão shadcn/ui em `apps/backoffice/`. Execute `npm run backoffice:install` e `npm run backoffice:build` uma vez para gerar os assets, ou `npm run backoffice:dev` para hot reload em **http://127.0.0.1:5173/backoffice/**. Com `BACKOFFICE_ENABLED=true` e API reiniciada, a versão compilada abre em **http://127.0.0.1:3000/backoffice**. A interface é local, sem autenticação; **não exponha o serviço na rede**. Upload automático com embeddings pagos continua exigindo `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; publicação separada continua controlada por `DOCUMENT_ACTIVATION_ENABLED` / `AUTO_PUBLISH_DOCUMENTS`.
 
 ## Processamento automático após upload
 - [Fluxo automático upload → extração → chunks → embeddings → publicação](docs/architecture/automatic-ingestion.md).
