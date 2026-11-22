@@ -1,0 +1,107 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+import { PrismaService } from "../database/prisma.service.js";
+import { SemanticSearchService } from "../search/semantic-search.service.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireToolsEnabled(): void {
+  if (process.env.MCP_TOOLS_ENABLED !== "true") {
+    throw new ServiceUnavailableException("Ferramentas MCP desabilitadas neste ambiente.");
+  }
+}
+
+export interface SearchDocumentsInput {
+  processingRunId: string;
+  query: string;
+  limit?: number;
+}
+
+export interface GetPageInput {
+  pageId: string;
+}
+
+/**
+ * Domain-facing MCP tool handlers. This layer deliberately does not import an
+ * MCP SDK or implement a wire transport: stdio/HTTP will adapt the methods.
+ *
+ * The retrieval and original-page data are shared with REST; no answer or
+ * provenance is fabricated by the MCP adapter.
+ */
+@Injectable()
+export class McpDocumentToolsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly retrieval: SemanticSearchService,
+  ) {}
+
+  async searchDocuments(input: unknown) {
+    requireToolsEnabled();
+    // Query embedding may incur a paid OpenAI request.
+    if (process.env.MCP_SEARCH_ENABLED !== "true") {
+      throw new ServiceUnavailableException("Busca MCP desabilitada neste ambiente.");
+    }
+    if (!isRecord(input) || typeof input.processingRunId !== "string"
+      || !UUID.test(input.processingRunId)) {
+      throw new BadRequestException("processingRunId precisa ser um UUID válido.");
+    }
+    if (typeof input.query !== "string" || !input.query.trim()) {
+      throw new BadRequestException("query precisa conter uma pergunta não vazia.");
+    }
+    if (input.limit !== undefined && (typeof input.limit !== "number"
+      || !Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 20)) {
+      throw new BadRequestException("limit deve ser um inteiro entre 1 e 20.");
+    }
+    const { processingRunId, query } = input as unknown as SearchDocumentsInput;
+    const limit = input.limit === undefined ? 5 : input.limit as number;
+    const results = await this.retrieval.search(processingRunId, query, limit);
+    return { processingRunId, query, results };
+  }
+
+  async getPage(input: unknown) {
+    requireToolsEnabled();
+    if (!isRecord(input) || typeof input.pageId !== "string"
+      || !UUID.test(input.pageId)) {
+      throw new BadRequestException("pageId precisa ser um UUID válido.");
+    }
+    const page = await this.prisma.page.findUnique({
+      where: { id: input.pageId },
+      select: {
+        id: true,
+        number: true,
+        content: true,
+        extractionRunId: true,
+        extractionRun: {
+          select: {
+            status: true,
+            document: {
+              select: { id: true, title: true, originalFilename: true, sourceUrl: true },
+            },
+          },
+        },
+      },
+    });
+    if (!page) throw new NotFoundException("Página não encontrada.");
+    if (page.extractionRun.status !== "READY") {
+      throw new ConflictException("A extração da página ainda não está READY.");
+    }
+    // Return the exact text of the selected extraction version, not a
+    // regenerated excerpt or content from a different extraction run.
+    return {
+      pageId: page.id,
+      pageNumber: page.number,
+      extractionRunId: page.extractionRunId,
+      content: page.content,
+      document: page.extractionRun.document,
+    };
+  }
+}
