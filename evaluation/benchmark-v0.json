@@ -1,0 +1,150 @@
+{
+  "version": "0.1.0",
+  "description": "Conjunto inicial de referência humana para o corpus sintético das atas 08, 09 e 10/2026. Não representa documentos reais da UFRRJ.",
+  "evaluationUnit": "document+page+evidence-anchor",
+  "k": 5,
+  "questions": [
+    {
+      "id": "Q01",
+      "query": "Qual foi o resultado da votação do calendário piloto de 2027?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_08_2026_Calendario_Matriculas.pdf",
+          "pageNumber": 2,
+          "anchor": "7 votos favoráveis"
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "query": "Quantos votos aprovaram os cinco dias úteis para ajuste de matrícula?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_08_2026_Calendario_Matriculas.pdf",
+          "pageNumber": 2,
+          "anchor": "8 votos favoráveis"
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "query": "O atendimento aos sábados chegou a ser votado na ata 08?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_08_2026_Calendario_Matriculas.pdf",
+          "pageNumber": 2,
+          "anchor": "não houve votação"
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "query": "Qual piloto de digitalização foi aprovado pela comissão de biblioteca?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_09_2026_Biblioteca_Digital.pdf",
+          "pageNumber": 2,
+          "anchor": "50 documentos sintéticos"
+        }
+      ]
+    },
+    {
+      "id": "Q05",
+      "query": "Como terminou a votação do padrão de citações com nome do PDF e página?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_09_2026_Biblioteca_Digital.pdf",
+          "pageNumber": 2,
+          "anchor": "10 votos favoráveis"
+        }
+      ]
+    },
+    {
+      "id": "Q06",
+      "query": "Até quando o núcleo de acervo digital deveria preparar a amostra de documentos?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_09_2026_Biblioteca_Digital.pdf",
+          "pageNumber": 3,
+          "anchor": "10 de dezembro de 2026"
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "query": "Quantos votos aprovaram a criação do manual digital acessível?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_10_2026_Permanencia_Estudantil.pdf",
+          "pageNumber": 2,
+          "anchor": "6 votos favoráveis"
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "query": "A proposta de triagem exclusivamente automática das solicitações foi rejeitada?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_10_2026_Permanencia_Estudantil.pdf",
+          "pageNumber": 2,
+          "anchor": "7 contrários"
+        }
+      ]
+    },
+    {
+      "id": "Q09",
+      "query": "O painel trimestral de indicadores foi aprovado ou adiado?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_10_2026_Permanencia_Estudantil.pdf",
+          "pageNumber": 2,
+          "anchor": "adiado, sem votação"
+        }
+      ]
+    },
+    {
+      "id": "Q10",
+      "query": "Qual o prazo da primeira versão do manual digital acessível?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_10_2026_Permanencia_Estudantil.pdf",
+          "pageNumber": 3,
+          "anchor": "05 de dezembro de 2026"
+        }
+      ]
+    },
+    {
+      "id": "Q11",
+      "query": "Compare as duas aprovações sobre ajuste de matrícula e digitalização de documentos.",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_08_2026_Calendario_Matriculas.pdf",
+          "pageNumber": 2,
+          "anchor": "cinco dias úteis"
+        },
+        {
+          "documentFilename": "ATA_FICTICIA_09_2026_Biblioteca_Digital.pdf",
+          "pageNumber": 2,
+          "anchor": "50 documentos sintéticos"
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "query": "Quais prazos de dezembro foram estabelecidos para a avaliação das citações e para o diagnóstico de triagem?",
+      "relevant": [
+        {
+          "documentFilename": "ATA_FICTICIA_09_2026_Biblioteca_Digital.pdf",
+          "pageNumber": 3,
+          "anchor": "15 de dezembro de 2026"
+        },
+        {
+          "documentFilename": "ATA_FICTICIA_10_2026_Permanencia_Estudantil.pdf",
+          "pageNumber": 3,
+          "anchor": "12 de dezembro de 2026"
+        }
+      ]
+    }
+  ]
+}
