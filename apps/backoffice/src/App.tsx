@@ -250,13 +250,13 @@ export default function App() {
   return <div className="min-h-screen bg-halo lg:grid lg:grid-cols-[228px_minmax(0,1fr)]">
     <aside className="border-b border-border bg-[#111317]/95 px-5 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-7">
       <div className="flex items-center gap-3 px-1 lg:px-3">
-        <div className="flex size-10 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-950/30 text-primary"><Layers3 className="size-5" /></div>
-        <div><div className="text-[15px] font-extrabold tracking-tight">RAG Lab <span className="text-primary">.</span></div>
-          <p className="text-[11px] text-muted-foreground">Gestão documental</p></div>
+        <div className="flex size-10 items-center justify-center text-[#ff5a1f]"><Layers3 className="size-5" /></div>
+        <div><div className="text-[17px] font-extrabold tracking-tight text-[#eff1f4]">RAG Lab</div>
+          <p className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#b1b6c0]">Backoffice · UFRRJ</p></div>
       </div>
       <nav className="mt-7 hidden lg:block" aria-label="Navegação">
         <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.18em] text-zinc-500">Espaço de trabalho</p>
-        <a href="/backoffice/" aria-current="page" className="flex items-center gap-3 rounded-lg bg-orange-950/35 px-3 py-3 text-xs font-semibold text-primary">
+        <a href="/backoffice/" aria-current="page" className="flex items-center gap-3 rounded-xl bg-[#ff5a1f] px-3 py-3 text-xs font-bold text-white">
           <Database className="size-4" /> Acervo de documentos</a>
       </nav>
       <div className="mt-auto hidden border-t border-border pt-5 lg:block">
@@ -267,7 +267,7 @@ export default function App() {
     <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 sm:px-8 lg:px-10 lg:pt-11">
       {selectedId ? <DocumentInspector documentId={selectedId} onBack={() => setSelectedId(null)} /> : <>
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-primary">TCC · UFRRJ</p>
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#b6bdc8]">RAG LAB / BACKOFFICE · TCC UFRRJ</p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-.045em] text-foreground sm:text-4xl">Acervo de documentos</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Gerencie PDFs e acompanhe cada etapa, da extração à indexação vetorial.</p></div>
         <div className="flex items-center gap-3">
@@ -276,10 +276,11 @@ export default function App() {
           </span>
           <Button variant="outline" disabled={loading || busy} onClick={() => void refresh()}>
             <RefreshCw className={cn("size-4", loading && "animate-spin")} /> Atualizar</Button>
+          <Button disabled={busy} onClick={() => fileRef.current?.click()}><Plus /> Novo documento</Button>
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
+      <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 xl:gap-4">
         <Metric label="Documentos" value={data?.total ?? "—"} detail="Registros cadastrados" icon={FolderOpen} />
         <Metric label="Indexados" value={data?.indexed ?? "—"} detail="Embeddings completos" icon={Database} />
         <Metric label="Publicados" value={data?.published ?? "—"} detail="No acervo MCP" icon={BookOpenCheck} />
@@ -287,30 +288,45 @@ export default function App() {
         <Metric label="Processando" value={data?.processing ?? "—"} detail="Em fila ou execução" icon={Activity} />
       </div>
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-lg font-bold tracking-tight">Ingestão de arquivos</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Adicione novos PDFs sem utilizar o terminal.</p></div>
-        {data && <Badge variant={data.capabilities.automaticUpload ? "warning" : "outline"}>
-          {data.capabilities.automaticUpload ? "Processamento automático com custo" : "Apenas upload — sem embeddings"}
-        </Badge>}
-      </div>
-
-      <div role="button" tabIndex={0} aria-label="Escolher documento PDF"
-        className={cn("mt-4 flex cursor-pointer flex-col items-start gap-4 rounded-xl border border-dashed border-orange-700/55 bg-orange-950/15 p-5 transition-colors hover:border-orange-400/65 hover:bg-orange-950/20 sm:flex-row sm:items-center sm:p-6", dragging && "border-orange-300 bg-orange-950/30")}
-        onClick={() => fileRef.current?.click()}
-        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileRef.current?.click(); } }}
-        onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-orange-950/45 text-primary"><CloudUpload className="size-6" /></div>
-        <div className="flex-1"><p className="text-sm font-semibold text-foreground">Arraste seu PDF aqui ou selecione um arquivo</p>
-          <p className="mt-1 text-xs text-muted-foreground">Até 15 MB · Acompanhe o pipeline logo abaixo.</p></div>
-        <Button disabled={busy} type="button" onClick={(event) => { event.stopPropagation(); fileRef.current?.click(); }}>
-          {busy ? <LoaderCircle className="animate-spin" /> : <Upload />} Novo documento
-        </Button>
-        <input ref={fileRef} type="file" accept=".pdf,application/pdf" className="hidden" aria-label="Arquivo PDF"
-          onChange={(event) => void upload(event.target.files?.[0])} />
-      </div>
+      <section className="silver-ingestion mt-8 rounded-2xl p-5 sm:p-6" aria-label="Ingestão de arquivos">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:items-center">
+          <div className="space-y-3">
+            <h2 className="text-xl font-extrabold tracking-tight text-[#171a20]">Ingestão de arquivos</h2>
+            <p className="max-w-sm text-sm leading-relaxed text-[#424a57]">
+              Envie PDFs para extrair, processar e indexar no acervo RAG. Acompanhe cada etapa abaixo.
+            </p>
+            {data && <Badge className={cn("!rounded-lg !border-[#abb2bf] !bg-[#f0f2f5] !text-[#343a45]",
+              data.capabilities.automaticUpload && "!border-[#e28c6a] !bg-[#fff1e9] !text-[#a83c14]")}>
+              {data.capabilities.automaticUpload ? "Processamento automático com custo" : "Apenas upload · sem embeddings"}
+            </Badge>}
+          </div>
+          <div role="button" tabIndex={0} aria-label="Escolher documento PDF"
+            className={cn("silver-dropzone flex cursor-pointer flex-col items-center justify-between gap-4 rounded-xl border-2 border-dashed p-5 transition-colors sm:flex-row",
+              dragging && "!border-[#ff5a1f] !bg-[#fff2eb]")}
+            onClick={() => fileRef.current?.click()}
+            onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); fileRef.current?.click(); } }}
+            onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#fff1e9] text-[#ff5a1f]">
+                <CloudUpload className="size-6" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#191c22]">Arraste e solte seu PDF aqui</p>
+                <p className="mt-1 text-xs text-[#58616e]">Ou selecione no computador · máximo 15 MB</p>
+              </div>
+            </div>
+            <Button disabled={busy} variant="outline" type="button"
+              className="shrink-0 border-[#a5acb8] bg-[#f4f5f7] text-[#171b22] hover:bg-white"
+              onClick={(event) => { event.stopPropagation(); fileRef.current?.click(); }}>
+              {busy ? <LoaderCircle className="animate-spin" /> : <Upload />} Selecionar PDF
+            </Button>
+            <input ref={fileRef} type="file" accept=".pdf,application/pdf" className="hidden" aria-label="Arquivo PDF"
+              onChange={(event) => void upload(event.target.files?.[0])} />
+          </div>
+        </div>
+      </section>
       {notice && <div role={notice.error ? "alert" : "status"} className={cn("mt-4 flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-xs",
         notice.error ? "border-rose-800/60 bg-rose-950/40 text-rose-200" : "border-orange-700/50 bg-orange-950/25 text-orange-200")}>
         <span>{notice.message}</span><button aria-label="Fechar aviso" onClick={() => setNotice(null)}><X className="size-4" /></button>
@@ -323,16 +339,19 @@ export default function App() {
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><RefreshCw className="size-3" /> Atualização a cada 5 s</span>
         </div>
         <div className="mt-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-          <div className="flex w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 lg:w-auto" role="group" aria-label="Filtrar documentos">
+          <div className="flex w-full gap-2 overflow-x-auto lg:w-auto" role="group" aria-label="Filtrar documentos">
             {filters.map((item) => <Button key={item.id} size="sm" variant={filter === item.id ? "secondary" : "ghost"}
-              className={cn("shrink-0 text-[11px]", filter === item.id && "bg-zinc-700/60 text-foreground")}
+              className={cn("shrink-0 rounded-full border px-4 text-[11px] font-semibold",
+                filter === item.id
+                  ? "border-[#ff5a1f] bg-[#ff5a1f] text-white hover:bg-[#e44f16]"
+                  : "border-[#c7cbd3] bg-[#dce0e7] text-[#23272e] hover:bg-white")}
               onClick={() => setFilter(item.id)}>{item.label}</Button>)}
           </div>
           <div className="relative w-full lg:w-72"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
             <Input aria-label="Buscar documentos" className="pl-9" placeholder="Buscar por nome..." value={search}
               onChange={(event) => setSearch(event.target.value)} /></div>
         </div>
-        <div className="mt-5 grid gap-3">
+        <div className="silver-document-board mt-5 grid gap-3 rounded-2xl p-3 sm:p-4">
           {!data ? <Card><CardContent className="flex items-center gap-3 p-8 text-sm text-muted-foreground">
             <LoaderCircle className="size-5 animate-spin" /> Consultando PostgreSQL e filas...
           </CardContent></Card> :
@@ -350,7 +369,7 @@ export default function App() {
       </section>
       <footer className="mt-10 flex items-start gap-2 border-t border-border pt-6 text-[11px] leading-relaxed text-muted-foreground">
         <ServerCog className="mt-0.5 size-4 shrink-0" />
-        Os valores representam estados reais do banco e das filas, não estimativas de tempo. Publicar um documento altera o acervo ativo do MCP.
+        Os valores vêm do banco e das filas, não de estimativas. Publicar um documento altera o acervo ativo do MCP.
       </footer>
       </>}
     </main>
