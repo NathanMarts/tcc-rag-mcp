@@ -67,6 +67,21 @@ O relatório separado fica em `.test-results/q11-diagnostic.json` e registra tod
 
 A comparação **não é equivalente em orçamento**: a busca original usa um embedding e top-20, enquanto a decomposição usa dois embeddings e até dez chunks no total (cinco por subconsulta). Também é um experimento exploratório desenhado após observar a falha da Q11; deve ser posteriormente validado em consultas novas e não pode ser usado sozinho para declarar melhoria geral do sistema.
 
+
+### Comparar Top-5 e Top-10 nas 12 perguntas (TCC-39)
+
+Após o diagnóstico pontual da Q11, rode o experimento pareado sem alterar o gabarito nem os PDFs:
+
+```powershell
+git pull origin main
+npm run build
+npm run eval:compare-k
+```
+
+O script repete o preflight, executa **12 buscas Top-10 (12 chamadas de embeddings de consulta)** e calcula Recall@5/MRR@5 por prefixo dos mesmos rankings, bem como Recall@10/MRR@10. A comparação evita gerar outro embedding para o mesmo texto apenas para mudar K; mas consome créditos da OpenAI na execução. Salva `.test-results/retrieval-compare-k.json`, não sobrescrevendo o baseline. O relatório inclui os mesmos IDs de versões ativas e ranking por pergunta. Os valores de Top-5 podem diferir ligeiramente da execução histórica em caso de variação do embedding ou corpus; compare também hashes e versões registradas.
+
+**Cautela:** como a ideia de ampliar K surgiu ao observar Q11, trata-se de uma avaliação exploratória no conjunto de desenvolvimento, não de validação independente. Top-10 recupera até o dobro de trechos e pode elevar custo de contexto do agente, mesmo sem dobrar chamadas de embeddings. Avalie relevância/ruído e tempo antes de mudar o padrão do MCP.
+
 ## Procedimento para evolução
 
 1. **Congele** o conjunto de documentos, versão de processamento e rótulos antes de comparar algoritmos.
