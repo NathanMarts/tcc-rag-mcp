@@ -6,6 +6,15 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly", Buffer: "readonly", AbortSignal: "readonly",
+        fetch: "readonly", URL: "readonly", console: "readonly",
+      },
+    },
+  },
+  {
     files: ["**/*.ts"],
     rules: {
       "no-undef": "off",
