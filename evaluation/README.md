@@ -51,6 +51,22 @@ Este comando chama a API OpenAI para gerar **um embedding por pergunta**, podend
 
 O relatório JSON é salvo em `.test-results/retrieval-benchmark.json` (não versionado), contendo versão e SHA-256 do conjunto de perguntas, identificadores das versões ativas, data, modelo, métricas globais e resultados por pergunta. Para reprodutibilidade, registre também commit do código, configurações de chunking/embedding e ambiente de execução. Os resultados reais não são preenchidos antecipadamente.
 
+## Diagnóstico isolado da Q11 (sem alterar a linha de base)
+
+A Q11 falhou no experimento inicial: 0/2 evidências em top-5. Agora é possível estudar **se as evidências estão abaixo da quinta posição** e **se dividir a pergunta em duas buscas recupera ambas**, sem reindexar documentos e sem alterar `benchmark-v0.json`:
+
+```powershell
+git pull origin main
+npm run build
+npm run eval:diagnose-q11
+```
+
+O comando realiza **3 requisições para embeddings de consultas** (`text-embedding-3-small`): uma para a pergunta original (busca top-20, cujos prefixos top-5 e top-10 são medidos sem novas chamadas à OpenAI), e duas para perguntas mais específicas (top-5 cada). Exige `OPENAI_API_KEY` e documentos ativos; **pode gerar cobrança**. Não executa extração, chunking, reindexação nem publicação. Confere gratuitamente as duas âncoras de referência e as versões ativas antes da busca.
+
+O relatório separado fica em `.test-results/q11-diagnostic.json` e registra todos os 20 chunks ranqueados, páginas, similaridades, quais âncoras foram realmente cobertas, Recall@5/10/20, métricas por subconsulta, tempos e o snapshot do corpus. Não substitui nem sobrescreve o relatório da linha de base `.test-results/retrieval-benchmark.json`.
+
+A comparação **não é equivalente em orçamento**: a busca original usa um embedding e top-20, enquanto a decomposição usa dois embeddings e até dez chunks no total (cinco por subconsulta). Também é um experimento exploratório desenhado após observar a falha da Q11; deve ser posteriormente validado em consultas novas e não pode ser usado sozinho para declarar melhoria geral do sistema.
+
 ## Procedimento para evolução
 
 1. **Congele** o conjunto de documentos, versão de processamento e rótulos antes de comparar algoritmos.
