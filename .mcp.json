@@ -8,7 +8,7 @@
         "MCP_TOOLS_ENABLED": "true",
         "MCP_SEARCH_ENABLED": "true"
       },
-      "tools": ["search_documents", "get_page"]
+      "tools": ["list_active_documents", "search_documents", "get_page"]
     }
   }
 }
