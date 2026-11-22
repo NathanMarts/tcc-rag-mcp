@@ -97,6 +97,16 @@ npm run corpus:status -- 8e0ee3ab-ecf3-402a-a5fe-429cfef13829
 
 Esse ID é a extração do primeiro PDF real cadastrada no laboratório em 22/11/2026; use o seu próprio `extractionRunId` para outros documentos. O comando usa Prisma para ler estado de extração, contagem de páginas, ProcessingRuns, quantidade de chunks, embeddings persistidos para o modelo V0 e publicação ativa. Não cria jobs nem chama a OpenAI. `indexed=true` junto de `published=false` significa que os vetores estão prontos, mas o documento real não foi incluído no acervo pesquisável — comportamento esperado com `AUTO_PUBLISH_DOCUMENTS=false`. Se não houver ProcessingRun, confira o worker e a fila de chunking antes de tentar novamente o upload.
 
+**Resultado confirmado do primeiro teste (22/11/2026):** Deliberação nº 522/2025, documentId `c7199762-3d11-4a34-bd05-861ab9148aee`, extractionRunId `8e0ee3ab-ecf3-402a-a5fe-429cfef13829`, ProcessingRun `be51f5fb-d09e-40fb-afdb-265f81b44ba5`. Extração READY (3 páginas, 4.190 caracteres), chunking READY (12 chunks, tamanho 500/overlap 100), **12/12 embeddings armazenados**, `indexed=true`, `published=false`, sem erros. Primeiro PDF real inteiramente indexado, porém não publicado no acervo global.
+
+**Próximo PDF sugerido:** `ufrrj_cronograma_auxilios_2026.pdf` (1 página), pois é pequeno e tabular. Mantenha `AUTO_PUBLISH_DOCUMENTS=false`, assegure API e worker ativos e envie-o **uma única vez**:
+
+```powershell
+curl.exe -f -F "file=@storage/corpus-real/ufrrj_cronograma_auxilios_2026.pdf;type=application/pdf" "http://127.0.0.1:3000/documents"
+```
+
+Depois use o novo `processing.extractionRunId` na consulta `npm run corpus:status -- <ID>`. Os próximos PDFs a processar são calendário de matrículas (3 páginas), guia da biblioteca (2) e **por último** o regulamento (61), para controlar gastos e diagnosticar problemas progressivamente. Antes de qualquer nova remessa, consulte `GET /documents` para evitar duplicar uploads. O benchmark anterior continua vinculado ao conjunto fictício de versões ativas.
+
 **Não repetir o POST sem necessidade:** cada upload cria um registro e pode gerar embeddings pagos novamente. Os outros quatro PDFs só devem ser processados depois da verificação desse piloto. Quando formos avaliar, isolar corpus real de atas sintéticas por versões ativas ou banco separado, e registrar os hashes e as versões do processamento.
 
 ## Ingestão no RAG (outra etapa, com custo)
