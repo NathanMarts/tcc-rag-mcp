@@ -61,7 +61,15 @@ describe("SemanticSearchService — pgvector cosine", () => {
       },
     });
     const extraction = await prisma.extractionRun.create({
-      data: { documentId, status: "READY", extractorName: "test", extractorVersion: "1" },
+      data: {
+        documentId, status: "READY", extractorName: "test", extractorVersion: "1",
+        pages: { create: [
+          { number: 1, content: "Texto seme" },
+          { number: 2, content: "lhante" },
+          { number: 3, content: "Texto ortogonal" },
+        ] },
+      },
+      include: { pages: true },
     });
     const run = await prisma.processingRun.create({
       data: {
@@ -74,7 +82,30 @@ describe("SemanticSearchService — pgvector cosine", () => {
       prisma.chunk.create({ data: { processingRunId: run.id, chunkIndex: 0, content: "Texto semelhante" } }),
       prisma.chunk.create({ data: { processingRunId: run.id, chunkIndex: 1, content: "Texto ortogonal" } }),
     ]);
-    return { run, chunks };
+    const page = (number: number) => extraction.pages.find((item) => item.number === number)!;
+    const firstLength = page(1).content.length;
+    const secondLength = page(2).content.length;
+    const thirdLength = page(3).content.length;
+    await prisma.chunkSpan.createMany({
+      data: [
+        {
+          chunkId: chunks[0].id, pageId: page(1).id, spanIndex: 0,
+          pageStartOffset: 0, pageEndOffset: firstLength,
+          chunkStartOffset: 0, chunkEndOffset: firstLength,
+        },
+        {
+          chunkId: chunks[0].id, pageId: page(2).id, spanIndex: 1,
+          pageStartOffset: 0, pageEndOffset: secondLength,
+          chunkStartOffset: firstLength, chunkEndOffset: firstLength + secondLength,
+        },
+        {
+          chunkId: chunks[1].id, pageId: page(3).id, spanIndex: 0,
+          pageStartOffset: 0, pageEndOffset: thirdLength,
+          chunkStartOffset: 0, chunkEndOffset: thirdLength,
+        },
+      ],
+    });
+    return { run, chunks, documentId, extraction };
   }
 
   it("ordena por similaridade cosseno sem misturar outra ProcessingRun", async () => {
@@ -108,6 +139,20 @@ describe("SemanticSearchService — pgvector cosine", () => {
     expect(results[1].score).toBeCloseTo(0);
     expect(results.every((hit) => !other.chunks.some((c) => c.id === hit.chunkId))).toBe(true);
     expect(query).toHaveBeenCalledTimes(1);
+    expect(results[0].document).toEqual({
+      id: first.documentId,
+      title: "Busca semantic integration",
+      originalFilename: "fixture.pdf",
+      sourceUrl: null,
+    });
+    expect(results[0].sources.map((source) => source.pageNumber)).toEqual([1, 2]);
+    expect(results[0].sources.map((source) => source.excerpt).join(""))
+      .toBe(first.chunks[0].content);
+    expect(results[0].sources[0].pageEndOffset).toBe("Texto seme".length);
+    expect(results[0].sources[1].chunkStartOffset).toBe("Texto seme".length);
+    expect(results[0].sources.every((source) => source.extractionRunId === first.extraction.id))
+      .toBe(true);
+    expect(results[1].sources.map((source) => source.pageNumber)).toEqual([3]);
 
     const onlyOne = await service.search(first.run.id, "Consulta exemplo", 1);
     expect(onlyOne).toHaveLength(1);
