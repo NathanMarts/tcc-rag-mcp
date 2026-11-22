@@ -21,7 +21,8 @@
     "eval:preflight": "node dist/evaluation/run-benchmark.js --preflight",
     "eval:run": "node dist/evaluation/run-benchmark.js --run",
     "eval:diagnose-q11": "node dist/evaluation/diagnose-q11.js",
-    "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k"
+    "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k",
+    "corpus:download": "node scripts/download-ufrrj-corpus.mjs"
   },
   "repository": {
     "type": "git",
