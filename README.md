@@ -41,6 +41,12 @@ Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações ex
 - Ativado somente com `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; para publicar automaticamente no acervo, configure também `AUTO_PUBLISH_DOCUMENTS=true` (laboratório local). Sem isso, o upload mantém o fluxo manual anterior.
 - Para PDFs já enviados, existe `POST /documents/:documentId/auto-process`, sem necessidade de novo upload.
 
+## Corpus real para validação (TCC-17)
+
+- [Cinco PDFs públicos oficiais da UFRRJ e procedimento de descarga](evaluation/README-real-corpus.md).
+- `npm run corpus:download` baixa e valida os PDFs em `storage/corpus-real/` (ignorado no Git), registra URLs de origem e SHA-256 e **não executa o pipeline de embeddings**.
+- As fontes são catalogadas em [`evaluation/corpus-ufrrj-manifest.json`](evaluation/corpus-ufrrj-manifest.json). Não confundir esse conjunto com o benchmark sintético de 12 perguntas.
+
 ## Avaliação quantitativa (Recall@5 e MRR@5)
 
 - [Metodologia e conjunto de 12 perguntas do laboratório](evaluation/README.md).
