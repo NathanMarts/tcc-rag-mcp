@@ -125,7 +125,7 @@ export function DocumentInspector({ documentId, onBack }: {
     setChunks(null);
   }
 
-  return <div className="space-y-6">
+  return <div className="document-inspector space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <Button variant="ghost" size="sm" className="-ml-3 mb-4" onClick={onBack}>
