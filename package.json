@@ -22,6 +22,8 @@
     "eval:run": "node dist/evaluation/run-benchmark.js --run",
     "eval:diagnose-q11": "node dist/evaluation/diagnose-q11.js",
     "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k",
+    "eval:real:preflight": "node dist/evaluation/run-real-benchmark.js --preflight",
+    "eval:real:run": "node dist/evaluation/run-real-benchmark.js --run",
     "corpus:download": "node scripts/download-ufrrj-corpus.mjs",
     "corpus:inspect": "node dist/evaluation/inspect-real-corpus.js",
     "corpus:status": "node dist/evaluation/inspect-pipeline-status.js",
