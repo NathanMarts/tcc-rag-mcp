@@ -75,12 +75,16 @@ async function main(): Promise<void> {
       knownFiles.set(file, candidates[0].documentId);
     }
     const activeDocuments = await prisma.document.findMany({
-      where: { id: { in: [...knownFiles.values()] } },
+      // Capture every searchable document, including distractors not in the gold labels.
+      where: { id: { in: inventory.documents.map((document) => document.documentId) } },
       select: {
         id: true, originalFilename: true,
         activeProcessingRun: { select: { id: true, extractionRunId: true } },
       },
     });
+    if (activeDocuments.length !== inventory.documents.length) {
+      throw new Error("Inventário mudou durante o preflight; refaça o experimento.");
+    }
     const byFilename = new Map(activeDocuments.map((document) =>
       [document.originalFilename, document] as const));
     const extractionIds = activeDocuments.map((document) => {
@@ -114,8 +118,15 @@ async function main(): Promise<void> {
       }
     }
 
-    const snapshot = Object.fromEntries(activeDocuments.map((document) => [
-      document.originalFilename, document.activeProcessingRun!.id,
+    const activeCorpus = activeDocuments
+      .map((document) => ({
+        documentId: document.id,
+        originalFilename: document.originalFilename,
+        processingRunId: document.activeProcessingRun!.id,
+      }))
+      .sort((a, b) => a.documentId.localeCompare(b.documentId));
+    const snapshot = Object.fromEntries(activeCorpus.map((document) => [
+      document.documentId, document.processingRunId,
     ]));
     const uniqueGold = dataset.questions.reduce((count, q) => count + q.relevant.length, 0);
     console.log(`Preflight OK: ${dataset.questions.length} perguntas, ${uniqueGold} evidências e ${inventory.total} documento(s) ativos.`);
@@ -153,6 +164,21 @@ async function main(): Promise<void> {
         `${String(i + 1).padStart(2, "0")}/${dataset.questions.length} ${question.id} | Recall@${dataset.k}=${scored.recallAtK.toFixed(3)} | RR=${scored.reciprocalRankAtK.toFixed(3)} | ${Math.round(performance.now() - started)}ms`,
       );
     }
+    // The global search consults the live active corpus. A mid-run publication
+    // change would invalidate the comparison; detect it before reporting results.
+    const endInventory = await search.listActiveDocuments();
+    const endDocs = await prisma.document.findMany({
+      where: { id: { in: endInventory.documents.map((document) => document.documentId) } },
+      select: { id: true, activeProcessingRunId: true },
+    });
+    const endSnapshot = Object.fromEntries(endDocs.map((document) => [
+      document.id, document.activeProcessingRunId,
+    ]));
+    if (endInventory.truncated || endInventory.total !== inventory.total
+      || JSON.stringify(endSnapshot, Object.keys(endSnapshot).sort())
+        !== JSON.stringify(snapshot, Object.keys(snapshot).sort())) {
+      throw new Error("O acervo ativo mudou durante as consultas; resultados descartados. Repita em corpus estável.");
+    }
     const summary = aggregateMetrics(metrics, dataset.k);
     const report = {
       generatedAt: new Date().toISOString(),
@@ -161,6 +187,7 @@ async function main(): Promise<void> {
       evaluationUnit: dataset.evaluationUnit,
       model: provider.model,
       activeProcessingRunIds: snapshot,
+      activeCorpus,
       summary,
       perQuestion: metrics.map((row, index) => ({
         ...row,
