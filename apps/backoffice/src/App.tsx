@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { DocumentInspector } from "@/DocumentInspector";
 import { api, type Document as CorpusDocument, type Overview } from "@/lib/api";
 
 type Filter = "all" | "indexed" | "published" | "awaiting" | "processing" | "failed";
@@ -51,10 +52,10 @@ function Stage({ label, detail, value, done, error }: {
 }) {
   return <div className="min-w-0 space-y-2">
     <div className="flex items-center justify-between gap-2 text-[12px]">
-      <span className="flex items-center gap-1.5 font-semibold text-slate-200">
+      <span className="flex items-center gap-1.5 font-semibold text-zinc-200">
         {error ? <CircleAlert className="size-3.5 text-red-300" /> :
-          done ? <Check className="size-3.5 text-emerald-300" /> :
-            <span className="size-1.5 rounded-full bg-amber-300/80" />}
+          done ? <Check className="size-3.5 text-orange-300" /> :
+            <span className="size-1.5 rounded-full bg-orange-400/80" />}
         {label}
       </span>
       <span className="truncate text-[11px] text-muted-foreground" title={detail}>{detail}</span>
@@ -62,17 +63,18 @@ function Stage({ label, detail, value, done, error }: {
     <Progress
       value={value}
       className={cn("h-1.5", error && "[&_[data-slot=progress-indicator]]:bg-rose-400",
-        !done && !error && "[&_[data-slot=progress-indicator]]:bg-amber-300")}
+        !done && !error && "[&_[data-slot=progress-indicator]]:bg-orange-400")}
     />
   </div>;
 }
 
-function DocumentCard({ doc, canPublish, canProcess, busy, onAction }: {
+function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }: {
   doc: CorpusDocument;
   canPublish: boolean;
   canProcess: boolean;
   busy: boolean;
   onAction: (kind: "process" | "publish" | "unpublish", doc: CorpusDocument) => void;
+  onInspect: (documentId: string) => void;
 }) {
   const extraction = doc.extraction;
   const processing = doc.processing;
@@ -81,14 +83,16 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction }: {
   const count = processing?.embeddingsExpected ?? 0;
   const progress = count > 0 ? Math.min(100, Math.round(100 * (processing?.embeddingsStored ?? 0) / count)) : 0;
   const error = extraction?.error ?? processing?.error;
-  return <Card className="overflow-hidden transition-colors hover:border-slate-500/70">
+  return <Card className="overflow-hidden transition-colors hover:border-zinc-400/50">
     <CardContent className="p-5 sm:p-6">
       <div className="flex flex-wrap items-start gap-3 sm:gap-4">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 text-primary">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-800/70 text-primary">
           <FileText className="size-5" strokeWidth={1.8} />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="break-all text-sm font-semibold leading-6 text-foreground">{doc.filename}</h3>
+          <h3 className="break-all text-sm font-semibold leading-6 text-foreground">
+            <button type="button" className="text-left underline-offset-4 transition-colors hover:text-primary hover:underline" onClick={() => onInspect(doc.id)}>{doc.filename}</button>
+          </h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             <span>{formatSize(doc.sizeBytes)}</span>
             <span>{formatDate(doc.createdAt)}</span>
@@ -109,9 +113,10 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction }: {
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <button type="button" title="Copiar ID do documento" className="font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
           onClick={() => void navigator.clipboard.writeText(doc.id).catch(() => undefined)}>
-          {doc.id.slice(0, 8)}… <span className="text-slate-500">Copiar ID</span>
+          {doc.id.slice(0, 8)}… <span className="text-zinc-500">Copiar ID</span>
         </button>
         <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => onInspect(doc.id)}><FileText /> Detalhes</Button>
           {canProcess && !extraction && <Button size="sm" variant="outline" disabled={busy}
             onClick={() => onAction("process", doc)}>Iniciar processamento</Button>}
           {canPublish && doc.indexed && !doc.published && <Button size="sm" variant="outline" disabled={busy}
@@ -128,11 +133,11 @@ function Metric({ label, value, detail, icon: Icon, emphasize = false }: {
   label: string; value: number | string; detail: string;
   icon: typeof FileText; emphasize?: boolean;
 }) {
-  return <Card className={cn("min-w-0", emphasize && "border-emerald-800/70 bg-emerald-950/20")}>
+  return <Card className={cn("min-w-0", emphasize && "border-orange-600/40 bg-orange-950/10")}>
     <CardContent className="p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>{label}</span>
-        <Icon className={cn("size-4", emphasize ? "text-primary" : "text-slate-500")} />
+        <Icon className={cn("size-4", emphasize ? "text-primary" : "text-zinc-500")} />
       </div>
       <strong className="mt-3 block text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{value}</strong>
       <span className="mt-1 block text-[11px] text-muted-foreground">{detail}</span>
@@ -144,6 +149,7 @@ export default function App() {
   const [data, setData] = useState<Overview | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -239,23 +245,24 @@ export default function App() {
   });
 
   return <div className="min-h-screen bg-halo lg:grid lg:grid-cols-[228px_minmax(0,1fr)]">
-    <aside className="border-b border-border bg-[#101722]/90 px-5 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-7">
+    <aside className="border-b border-border bg-[#111317]/95 px-5 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-7">
       <div className="flex items-center gap-3 px-1 lg:px-3">
-        <div className="flex size-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-900/40 text-primary"><Layers3 className="size-5" /></div>
+        <div className="flex size-10 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-950/30 text-primary"><Layers3 className="size-5" /></div>
         <div><div className="text-[15px] font-extrabold tracking-tight">RAG Lab <span className="text-primary">.</span></div>
           <p className="text-[11px] text-muted-foreground">Gestão documental</p></div>
       </div>
       <nav className="mt-7 hidden lg:block" aria-label="Navegação">
-        <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Espaço de trabalho</p>
-        <a href="/backoffice/" aria-current="page" className="flex items-center gap-3 rounded-lg bg-emerald-950/50 px-3 py-3 text-xs font-semibold text-primary">
+        <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.18em] text-zinc-500">Espaço de trabalho</p>
+        <a href="/backoffice/" aria-current="page" className="flex items-center gap-3 rounded-lg bg-orange-950/35 px-3 py-3 text-xs font-semibold text-primary">
           <Database className="size-4" /> Acervo de documentos</a>
       </nav>
       <div className="mt-auto hidden border-t border-border pt-5 lg:block">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-200"><ShieldCheck className="size-4 text-primary" /> Ambiente local</div>
+        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200"><ShieldCheck className="size-4 text-primary" /> Ambiente local</div>
         <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Painel de desenvolvimento. Não exponha esta API à internet sem autenticação.</p>
       </div>
     </aside>
     <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 sm:px-8 lg:px-10 lg:pt-11">
+      {selectedId ? <DocumentInspector documentId={selectedId} onBack={() => setSelectedId(null)} /> : <>
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-primary">TCC · UFRRJ</p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-.045em] text-foreground sm:text-4xl">Acervo de documentos</h1>
@@ -286,13 +293,13 @@ export default function App() {
       </div>
 
       <div role="button" tabIndex={0} aria-label="Escolher documento PDF"
-        className={cn("mt-4 flex cursor-pointer flex-col items-start gap-4 rounded-xl border border-dashed border-emerald-700/55 bg-emerald-950/20 p-5 transition-colors hover:border-emerald-400/60 hover:bg-emerald-950/30 sm:flex-row sm:items-center sm:p-6", dragging && "border-emerald-300 bg-emerald-950/40")}
+        className={cn("mt-4 flex cursor-pointer flex-col items-start gap-4 rounded-xl border border-dashed border-orange-700/55 bg-orange-950/15 p-5 transition-colors hover:border-orange-400/65 hover:bg-orange-950/20 sm:flex-row sm:items-center sm:p-6", dragging && "border-orange-300 bg-orange-950/30")}
         onClick={() => fileRef.current?.click()}
         onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileRef.current?.click(); } }}
         onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-900/40 text-primary"><CloudUpload className="size-6" /></div>
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-orange-950/45 text-primary"><CloudUpload className="size-6" /></div>
         <div className="flex-1"><p className="text-sm font-semibold text-foreground">Arraste seu PDF aqui ou selecione um arquivo</p>
           <p className="mt-1 text-xs text-muted-foreground">Até 15 MB · Acompanhe o pipeline logo abaixo.</p></div>
         <Button disabled={busy} type="button" onClick={(event) => { event.stopPropagation(); fileRef.current?.click(); }}>
@@ -302,7 +309,7 @@ export default function App() {
           onChange={(event) => void upload(event.target.files?.[0])} />
       </div>
       {notice && <div role={notice.error ? "alert" : "status"} className={cn("mt-4 flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-xs",
-        notice.error ? "border-rose-800/60 bg-rose-950/40 text-rose-200" : "border-emerald-800/60 bg-emerald-950/25 text-emerald-200")}>
+        notice.error ? "border-rose-800/60 bg-rose-950/40 text-rose-200" : "border-orange-700/50 bg-orange-950/25 text-orange-200")}>
         <span>{notice.message}</span><button aria-label="Fechar aviso" onClick={() => setNotice(null)}><X className="size-4" /></button>
       </div>}
 
@@ -315,7 +322,7 @@ export default function App() {
         <div className="mt-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div className="flex w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 lg:w-auto" role="group" aria-label="Filtrar documentos">
             {filters.map((item) => <Button key={item.id} size="sm" variant={filter === item.id ? "secondary" : "ghost"}
-              className={cn("shrink-0 text-[11px]", filter === item.id && "bg-slate-700/60 text-foreground")}
+              className={cn("shrink-0 text-[11px]", filter === item.id && "bg-zinc-700/60 text-foreground")}
               onClick={() => setFilter(item.id)}>{item.label}</Button>)}
           </div>
           <div className="relative w-full lg:w-72"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
@@ -329,7 +336,8 @@ export default function App() {
             documents.length ? documents.map((doc) => <DocumentCard key={doc.id} doc={doc}
               canPublish={data.capabilities.canPublish}
               canProcess={data.capabilities.automaticUpload}
-              busy={busy} onAction={(kind, document) => void documentAction(kind, document)} />) :
+              busy={busy} onAction={(kind, document) => void documentAction(kind, document)}
+              onInspect={setSelectedId} />) :
               <Card><CardContent className="flex flex-col items-center py-12 text-center text-muted-foreground">
                 <ArrowDownToLine className="mb-3 size-6 opacity-60" />
                 <p className="text-sm">Nenhum documento encontrado.</p>
@@ -341,6 +349,7 @@ export default function App() {
         <ServerCog className="mt-0.5 size-4 shrink-0" />
         Os valores representam estados reais do banco e das filas, não estimativas de tempo. Publicar um documento altera o acervo ativo do MCP.
       </footer>
+      </>}
     </main>
   </div>;
 }
