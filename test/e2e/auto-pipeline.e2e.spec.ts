@@ -109,7 +109,7 @@ describe("E2E — upload aciona extração, chunks, embeddings e publicação", 
   it("faz apenas upload e publica automaticamente uma versão completa", async () => {
     const pdf = await PDFDocument.create();
     const font = await pdf.embedFont(StandardFonts.Helvetica);
-    pdf.addPage([595, 842]).drawText("Ata sobre uma votação fictícia", { x: 75, y: 700, font, size: 16 });
+    pdf.addPage([595, 842]).drawText("Ata sobre uma votacao ficticia", { x: 75, y: 700, font, size: 16 });
     pdf.addPage([595, 842]).drawText("A proposta foi aprovada por nove votos", { x: 75, y: 700, font, size: 16 });
     const bytes = await pdf.save();
     const upload = await request(app.getHttpServer())
