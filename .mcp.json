@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "tccRag": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["dist/mcp/main.js"],
+      "env": {
+        "MCP_TOOLS_ENABLED": "true",
+        "MCP_SEARCH_ENABLED": "true"
+      },
+      "tools": ["search_documents", "get_page"]
+    }
+  }
+}
