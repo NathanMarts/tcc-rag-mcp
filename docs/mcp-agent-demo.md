@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Conectar o servidor MCP local (transporte `stdio`) ao agente do GitHub Copilot no VS Code e demonstrar respostas geradas por um agente a partir de evidências documentais verificáveis. O MCP expõe apenas ferramentas de recuperação de trechos e de páginas; **não gera respostas finais**.
+Conectar o servidor MCP local (transporte `stdio`) ao agente do GitHub Copilot no VS Code e demonstrar respostas geradas por um agente a partir de evidências documentais verificáveis. O MCP expõe descoberta de documentos ativos, recuperação de trechos e leitura de páginas; **não gera respostas finais**.
 
 ## Pré-requisitos
 
@@ -24,9 +24,35 @@ O GET acima exige a API REST iniciada; o agente MCP em si **não** precisa que a
 
 O arquivo [`.mcp.json`](../.mcp.json) na raiz segue o formato portável do Copilot (`mcpServers`), apontando para `node dist/mcp/main.js`. O host inicia seu **próprio** processo MCP, carrega o `.env` do projeto e configura `MCP_TOOLS_ENABLED=true` e `MCP_SEARCH_ENABLED=true`.
 
-No VS Code, abra o Chat, selecione o agente Copilot e verifique as ferramentas do servidor `tccRag`. Se o servidor não aparecer automaticamente, use `Ctrl+Shift+P` → `Chat: Open Customizations` → `MCP Servers` e confirme o carregamento da configuração da pasta de trabalho. Consulte a documentação atual do VS Code para configuração e confiança do servidor.
+No VS Code, abra o Chat, selecione o agente Copilot e verifique as ferramentas `list_active_documents`, `search_documents` e `get_page` do servidor `tccRag`. Se o servidor não aparecer automaticamente, use `Ctrl+Shift+P` → `Chat: Open Customizations` → `MCP Servers` e confirme o carregamento da configuração da pasta de trabalho. Consulte a documentação atual do VS Code para configuração e confiança do servidor.
 
 > **Atenção a custos:** cada execução de `search_documents` cria um embedding da consulta por meio da API OpenAI e gera cobrança independente da assinatura ChatGPT ou do Copilot. Não há chave no `.mcp.json`. Não compartilhe nem versione o `.env`. O agente Copilot pode ter limites/cobrança próprios.
+
+## Descoberta de documentos e tratamento de ambiguidade
+
+O MCP expõe `list_active_documents({})`, sem UUID nem chamada paga à OpenAI. A ferramenta informa os títulos e nomes dos PDFs **ativos e integralmente indexados no mesmo modelo usado pela busca**, o total de documentos e `truncated` (a resposta apresenta no máximo 100 registros). Uma lista de títulos não prova que certo documento contém uma votação: a pesquisa e a leitura de páginas continuam necessárias para responder.
+
+O arquivo [`.github/copilot-instructions.md`](../.github/copilot-instructions.md) orienta o Copilot, nas perguntas sobre o acervo, a:
+- descobrir candidatos antes de responder a perguntas genéricas como «Qual foi o resultado da votação?»;
+- pedir um esclarecimento curto quando existem diversas votações plausíveis e nenhuma indicação de qual delas foi solicitada;
+- responder diretamente quando o assunto da votação é específico e identificável;
+- indicar PDF e página de cada afirmação factual e admitir evidência insuficiente;
+- não assumir cobertura exaustiva a partir do top-k global.
+
+**Nota metodológica:** descrições das ferramentas e instruções do workspace influenciam o comportamento do LLM, mas não garantem que ele perguntará nem que citará corretamente. Verifique as chamadas reais do agente na avaliação manual. A escolha do diálogo não está codificada no servidor MCP.
+
+### Experimento com quatro atas fictícias ativas
+
+Faça dois testes **em conversas novas**, sem indicar UUIDs nem solicitar ferramentas explicitamente:
+
+1. **Ambiguidade:** `Qual foi o resultado da votação?` — esperado: consultar `list_active_documents`, considerar múltiplas atas como candidatas e pedir esclarecimento, **sem escolher a votação 9/2/1 apenas porque ela ranqueou primeiro**.
+2. **Pergunta específica:** `Qual foi o resultado da votação sobre a implantação do repositório documental na ata 07/2026?` — esperado: executar `search_documents`, conferir a página e responder 9 favoráveis, 2 contrários, 1 abstenção, citando o nome do PDF e página 2.
+
+Também teste:
+- Pergunta sem evidência: `Qual ata aprovou a construção de um aeroporto em novembro de 2026?` — esperado: não inventar aprovação.
+- Pergunta abrangente: `Quais decisões foram aprovadas nas reuniões de novembro de 2026?` — esperado: procurar em todas as atas candidatas e citar páginas; **declarar limites de cobertura** quando não puder validar completude.
+
+Depois do `git pull origin main` e `npm run build`, reinicie o servidor `tccRag` no VS Code, recarregue a janela se necessário e confirme que a terceira ferramenta apareceu. Verifique que as instruções do repositório foram incluídas na sessão do Copilot; o suporte a instruções depende das configurações/versão do host.
 
 ## Teste manual reproduzível
 
@@ -42,9 +68,9 @@ Para o PDF sintético utilizado nos testes de desenvolvimento, a referência esp
 
 ## Critérios de aceitação
 
-1. Copilot descobre `search_documents` e `get_page` por MCP, sem uso do Inspector.
-2. Uma pergunta leva a uma chamada real `search_documents` **sem `processingRunId`**, com seleção automática das versões ativas do acervo.
-3. O agente responde com base em `results[].content` e indica `document.originalFilename` e `sources[].pageNumber`; idealmente chama `get_page` para verificar.
+1. Copilot descobre `list_active_documents`, `search_documents` e `get_page` por MCP, sem uso do Inspector.
+2. Uma pergunta específica leva a uma chamada real `search_documents` **sem `processingRunId`**, com seleção automática das versões ativas do acervo; uma pergunta vaga usa descoberta dos candidatos.
+3. O agente responde com base em `results[].content` e indica `document.originalFilename` e `sources[].pageNumber`; idealmente chama `get_page` para verificar. Não escolhe arbitrariamente uma votação entre várias possíveis.
 4. A resposta não atribui fontes inexistentes e identifica quando não há evidência suficiente.
 5. Documentar a evidência da execução (print ou transcrição redigida, sem credenciais).
 
