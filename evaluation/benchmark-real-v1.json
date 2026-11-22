@@ -1,0 +1,370 @@
+{
+  "version": "0.1.0-draft",
+  "description": "Questões candidatas para avaliação isolada da recuperação semântica no corpus público real da UFRRJ. Rótulos devem passar preflight local e revisão humana antes de resultados acadêmicos.",
+  "evaluationUnit": "document+page+evidence-anchor",
+  "reviewStatus": "candidate-awaiting-local-preflight-and-human-review",
+  "k": 5,
+  "comparisonK": 10,
+  "expectedCorpus": [
+    {
+      "filename": "ufrrj_regulamento_graduacao_2023.pdf",
+      "sha256": "5b49c984faad52b3060f7036762d1d5d47c31ed79f70d44c815bd7853fa14727",
+      "pages": 61,
+      "chunks": 472
+    },
+    {
+      "filename": "ufrrj_guia_biblioteca_central.pdf",
+      "sha256": "a57bfa3be7c85ac9348c8b4b4947dd3cb2599160564e15934be71fc4986deef5",
+      "pages": 2,
+      "chunks": 20
+    },
+    {
+      "filename": "ufrrj_matriculas_2026_2.pdf",
+      "sha256": "14edd8ec4dedf330b312954214d61627ebf1a9c23775f5e6628f3a008bb8198b",
+      "pages": 3,
+      "chunks": 12
+    },
+    {
+      "filename": "ufrrj_cronograma_auxilios_2026.pdf",
+      "sha256": "e43eb6ec925334d425ab9d69b7a88848eb2cd67eb13c5e68fe9d91c6ee8",
+      "pages": 1,
+      "chunks": 5
+    },
+    {
+      "filename": "ufrrj_deliberacao_522_2025.pdf",
+      "sha256": "240f474f5a90eb3e0af0c464ea8adeace75e42752ee7884d9be3c5dd188f3aea",
+      "pages": 3,
+      "chunks": 12
+    }
+  ],
+  "questions": [
+    {
+      "id": "B01",
+      "query": "Qual é a multa por atraso na devolução de livros da Biblioteca Central?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_guia_biblioteca_central.pdf",
+          "pageNumber": 2,
+          "anchor": "1 real   por   obra"
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "query": "Quantas renovações seguidas de um livro são permitidas pelo Meu Pergamum?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_guia_biblioteca_central.pdf",
+          "pageNumber": 2,
+          "anchor": "até   3   (três)"
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "query": "Por quantas horas um livro reservado fica disponível para retirada?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_guia_biblioteca_central.pdf",
+          "pageNumber": 2,
+          "anchor": "por 48h aguardando"
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "query": "Quantos livros e por quantos dias um aluno de graduação pode retirar?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_guia_biblioteca_central.pdf",
+          "pageNumber": 2,
+          "anchor": "Alunos de Graduação e do CTUR   2   7"
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "query": "Qual é o limite de itens e dias para empréstimos de professores?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_guia_biblioteca_central.pdf",
+          "pageNumber": 2,
+          "anchor": "Professor   4   30"
+        }
+      ]
+    },
+    {
+      "id": "M01",
+      "query": "Quando aconteceu a matrícula online inicial para 2026.2?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 1,
+          "anchor": "Matrícula OnLine"
+        },
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 1,
+          "anchor": "26/07/2026"
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "query": "Em que data termina a segunda fase, a rematrícula, do calendário 2026.2?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 2,
+          "anchor": "05/08/2026"
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "query": "Quais atividades sem formação de turmas estão previstas no calendário de matrícula?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 2,
+          "anchor": "TCCs, Monografias"
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "query": "Em qual etapa o aluno pode se matricular em vagas ociosas de outros campi?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 2,
+          "anchor": "Matrícula Extraordinária Inter Campi"
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "query": "Qual é a etapa de finalização das turmas em dezembro de 2026?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 3,
+          "anchor": "Consolidação de Turmas"
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "query": "O cronograma de auxílios 2026 prevê alguma etapa presencial?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_cronograma_auxilios_2026.pdf",
+          "pageNumber": 1,
+          "anchor": "TODAS AS ETAPAS SERÃO ONLINE"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "query": "Para quando foi prorrogado o prazo de inscrição online nos auxílios 2026?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_cronograma_auxilios_2026.pdf",
+          "pageNumber": 1,
+          "anchor": "20/04/2026"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "query": "Em que dia sai o resultado preliminar das inscrições nos auxílios estudantis?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_cronograma_auxilios_2026.pdf",
+          "pageNumber": 1,
+          "anchor": "17/06/2026"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "query": "Qual a data do resultado definitivo após análise dos recursos dos auxílios?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_cronograma_auxilios_2026.pdf",
+          "pageNumber": 1,
+          "anchor": "26/08/2026"
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "query": "Quando inicia o acesso ao Restaurante Universitário como bolsista?",
+      "category": "table",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_cronograma_auxilios_2026.pdf",
+          "pageNumber": 1,
+          "anchor": "15/09/2026"
+        }
+      ]
+    },
+    {
+      "id": "D01",
+      "query": "Qual deliberação anterior foi revogada pela Deliberação 522/2025?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_deliberacao_522_2025.pdf",
+          "pageNumber": 1,
+          "anchor": "revogação da Deliberação nº 659/2022"
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "query": "Quais são as duas modalidades de reintegração segundo a Deliberação 522/2025?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_deliberacao_522_2025.pdf",
+          "pageNumber": 2,
+          "anchor": "Reintegração ordinária e Reintegração excepcional"
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "query": "Qual modalidade de reintegração se aplica a quem tem mais de dois componentes curriculares pendentes?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_deliberacao_522_2025.pdf",
+          "pageNumber": 2,
+          "anchor": "mais de dois componentes curriculares"
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "query": "Qual modalidade de reintegração se aplica a quem tem até dois componentes curriculares pendentes?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_deliberacao_522_2025.pdf",
+          "pageNumber": 2,
+          "anchor": "até dois componentes curriculares"
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "query": "Quantas reintegrações são permitidas por matrícula de graduação segundo a Deliberação 522/2025?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_deliberacao_522_2025.pdf",
+          "pageNumber": 2,
+          "anchor": "uma reintegração por matrícula"
+        }
+      ]
+    },
+    {
+      "id": "R01",
+      "query": "Qual o objetivo principal do Regulamento da Graduação de 2023?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
+          "pageNumber": 12,
+          "anchor": "Este Regulamento normatiza a organização acadêmica"
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "query": "Qual órgão exerce a coordenação geral das atividades curriculares da graduação?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
+          "pageNumber": 12,
+          "anchor": "caberá a coordenação geral"
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "query": "Qual frequência mínima em aulas presenciais define um estudante assíduo?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
+          "pageNumber": 27,
+          "anchor": "frequência igual ou superior a 75%"
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "query": "Qual média final mínima o Regulamento da Graduação de 2023 exige para aprovação?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
+          "pageNumber": 30,
+          "anchor": "média final igual ou superior a 5,0"
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "query": "Como o artigo 155 do Regulamento de 2023 define reintegração?",
+      "category": "factual",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
+          "pageNumber": 39,
+          "anchor": "A reintegração consiste na aceitação de ex-alunos"
+        }
+      ]
+    },
+    {
+      "id": "X01",
+      "query": "Como a reintegração aparece no Regulamento de 2023 e o que a Deliberação 522/2025 passou a distinguir?",
+      "category": "cross-document",
+      "relevant": [
+        {
+          "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
+          "pageNumber": 39,
+          "anchor": "A reintegração consiste na aceitação de ex-alunos"
+        },
+        {
+          "documentFilename": "ufrrj_deliberacao_522_2025.pdf",
+          "pageNumber": 2,
+          "anchor": "Reintegração ordinária e Reintegração excepcional"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Fontes: cinco PDFs oficiais no manifesto do corpus, revisados por páginas em 22/11/2026.",
+    "Página 1 do regulamento é uma capa sem texto extraído; primeira página textual do regulamento é a página 2.",
+    "A ordem de leitura da página 2 do guia está alterada por colunas e hifenização; não confundir presença de rótulo na página com recuperação do trecho integral no chunk.",
+    "Uma âncora repetida em outro chunk pode gerar hits parciais; o protocolo exige julgamento independente dos rótulos."
+  ]
+}
