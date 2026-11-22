@@ -18,13 +18,13 @@
 - [x] TCC-09 — EmbeddingProvider OpenAI: contrato, adaptador HTTP, respostas validadas, retries e rate limits testados com mocks; 27 testes unitários locais e CI aprovada em 21/11/2026. Integração live fica como teste manual opcional e controlado.
 - [x] TCC-10 — Armazenamento dos vetores: persistência transacional pgvector, identidade/configHash, proteção contra lotes incompletos e 3 novos testes de integração; 10 testes de integração locais e CI verde em 21/11/2026.
 - [x] TCC-11 — Busca semântica: ranking cosseno por ProcessingRun, rota HTTP opt-in, validações, 47 testes unitários, 12 de integração e 1 E2E aprovados localmente; GitHub Actions verde em 21/11/2026.
-- [ ] TCC-12 — Resultados com referências: metadados de Document e ChunkSpan/Page incorporados à busca, com validação exata dos offsets UTF-16, páginas multipágina e E2E atualizado; aguardando testes locais/CI.
+- [x] TCC-12 — Resultados com referências: Document, ChunkSpan/Page, offsets UTF-16, multipágina e E2E validados; 49 unitários, 12 integração, 1 E2E e GitHub Actions verde em 21/11/2026.
 - [x] TCC-31 — Geração assíncrona de embeddings: geração em lotes, integração HTTP/BullMQ/worker e E2E pgvector com provedor simulado validados (39 unitários, 10 integração, 1 E2E); CI verde em 21/11/2026. Proteções de custo, autenticação e concorrência entre gerações permanecem como melhorias futuras.
 
 ## Épico 4 — MCP
-- [ ] TCC-13 — MCP Server
-- [ ] TCC-14 — search_documents
-- [ ] TCC-15 — get_page
+- [ ] TCC-13 — MCP Server: módulo Nest isolado e handlers transport-independent publicados; falta instalar SDK MCP v2 com lockfile, conectar stdio e testar protocolo MCP.
+- [ ] TCC-14 — search_documents: contrato interno pronto, reutiliza ranking e proveniência; falta registrar a tool no servidor MCP e validá-la via tools/call.
+- [ ] TCC-15 — get_page: contrato interno pronto para retornar Page.content original por pageId e document/extractionRun; falta registrar a tool no servidor MCP e validá-la via tools/call.
 - [ ] TCC-16 — Teste com cliente/agente MCP
 
 ## Épico 5 — Validação
