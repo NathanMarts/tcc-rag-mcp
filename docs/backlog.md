@@ -17,8 +17,8 @@
 ## Épico 3 — Indexação
 - [x] TCC-09 — EmbeddingProvider OpenAI: contrato, adaptador HTTP, respostas validadas, retries e rate limits testados com mocks; 27 testes unitários locais e CI aprovada em 21/11/2026. Integração live fica como teste manual opcional e controlado.
 - [x] TCC-10 — Armazenamento dos vetores: persistência transacional pgvector, identidade/configHash, proteção contra lotes incompletos e 3 novos testes de integração; 10 testes de integração locais e CI verde em 21/11/2026.
-- [ ] TCC-11 — Busca semântica: serviço de similaridade cosseno pgvector por ProcessingRun validado (43 unitários/12 integração, CI verde); rota POST protegida por flag, 4 unitários e E2E HTTP com provedor simulado publicados; aguardando validação local/CI antes de concluir.
-- [ ] TCC-12 — Resultados com referências
+- [x] TCC-11 — Busca semântica: ranking cosseno por ProcessingRun, rota HTTP opt-in, validações, 47 testes unitários, 12 de integração e 1 E2E aprovados localmente; GitHub Actions verde em 21/11/2026.
+- [ ] TCC-12 — Resultados com referências: metadados de Document e ChunkSpan/Page incorporados à busca, com validação exata dos offsets UTF-16, páginas multipágina e E2E atualizado; aguardando testes locais/CI.
 - [x] TCC-31 — Geração assíncrona de embeddings: geração em lotes, integração HTTP/BullMQ/worker e E2E pgvector com provedor simulado validados (39 unitários, 10 integração, 1 E2E); CI verde em 21/11/2026. Proteções de custo, autenticação e concorrência entre gerações permanecem como melhorias futuras.
 
 ## Épico 4 — MCP
