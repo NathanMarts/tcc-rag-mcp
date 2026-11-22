@@ -38,8 +38,8 @@
 
 ## Épico 5 — Validação
 - [ ] TCC-17 — Corpus público de testes
-- [ ] TCC-18 — Perguntas e evidências esperadas: conjunto sintético V0 com 12 perguntas e 14 âncoras de evidência versionado em evaluation/benchmark-v0.json; **preflight no PostgreSQL local e revisão humana das âncoras ainda pendentes**. Não confundir com corpus público real.
-- [ ] TCC-19 — Registro de resultados: código de Recall@5 (macro/micro), MRR@5 e Hit Rate@5, testes unitários, runner com preflight gratuito e execução paga explícita, relatório com IDs de versões e rankings; **falta realizar experimento live e registrar valores medidos**.
+- [ ] TCC-18 — Perguntas e evidências esperadas: conjunto sintético V0 com 12 perguntas e 14 âncoras de evidência versionado em evaluation/benchmark-v0.json; **preflight no PostgreSQL local aprovado em 22/11/2026**, mas ainda falta revisão humana independente das âncoras e ampliação para PDFs públicos reais. Não confundir com corpus público real.
+- [x] TCC-19 — Registro de resultados: primeiro experimento live concluído em 22/11/2026 com 12 perguntas, 14 evidências e 4 documentos ativos. Macro Recall@5=0,9167; Micro Recall@5=0,8571 (12/14); MRR@5=0,6625; Hit Rate@5=0,9167. Q11 falhou nas duas âncoras; documentos e páginas corretos não apareceram no top-5. Diagnóstico e plano experimental em evaluation/baseline-v0-2026-11-22.md. Fix posterior captura no relatório todos os documentos ativos, inclusive distratores; confirmar CI antes de afirmar validação da correção.
 - [ ] TCC-20 — Demonstração ao orientador
 
 ## Épico 6 — Qualidade e CI
