@@ -67,11 +67,14 @@ export class BackofficeService {
       const indexed = processing?.status === "READY" && chunkCount > 0 && storedCount === chunkCount;
       const failed = extraction?.status === "FAILED"
         || processing?.status === "FAILED" || queueState === "failed";
+      const queued = extraction?.status === "QUEUED" || processing?.status === "QUEUED"
+        || ["waiting", "waiting-children", "delayed", "prioritized"].includes(queueState);
       const state = failed ? "FAILED"
         : indexed ? "INDEXED"
-        : processing?.status === "READY" ? "EMBEDDING"
-        : processing ? "CHUNKING"
-        : extraction ? "EXTRACTING" : "UPLOADED";
+        : processing?.status === "PROCESSING" ? "CHUNKING"
+        : queueState === "active" ? "EMBEDDING"
+        : extraction?.status === "PROCESSING" ? "EXTRACTING"
+        : queued ? "QUEUED" : "AWAITING";
       return {
         id: doc.id,
         filename: doc.originalFilename,
@@ -109,6 +112,9 @@ export class BackofficeService {
       total: documents.length,
       indexed: documents.filter((d) => d.indexed).length,
       published: documents.filter((d) => d.activeProcessingRunId !== null).length,
+      awaiting: documents.filter((d) => d.state === "AWAITING").length,
+      processing: documents.filter((d) => ["QUEUED", "EXTRACTING", "CHUNKING", "EMBEDDING"].includes(d.state)).length,
+      // Compatibilidade com clientes anteriores: todos os documentos ainda não indexados.
       pending: documents.filter((d) => !d.indexed && d.state !== "FAILED").length,
       failed: documents.filter((d) => d.state === "FAILED").length,
       documents,
