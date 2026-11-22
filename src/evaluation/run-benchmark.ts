@@ -32,16 +32,17 @@ const benchmarkSchema = z.object({
 
 const DATASET = resolve("evaluation/benchmark-v0.json");
 const OUTPUT = resolve(".test-results/retrieval-benchmark.json");
+const COMPARE_OUTPUT = resolve(".test-results/retrieval-compare-k.json");
 
 function printHelp(): never {
   throw new Error(
-    "Execute: npm run eval:preflight (sem custo) ou npm run eval:run (usa OpenAI e pode gerar cobranças).",
+    "Execute: npm run eval:preflight (sem custo), npm run eval:run ou npm run eval:compare-k (buscas pagas).",
   );
 }
 
 async function main(): Promise<void> {
   const mode = process.argv[2];
-  if (mode !== "--preflight" && mode !== "--run") printHelp();
+  if (mode !== "--preflight" && mode !== "--run" && mode !== "--compare-k") printHelp();
   const bytes = await readFile(DATASET);
   const dataset = benchmarkSchema.parse(JSON.parse(bytes.toString("utf8")) as unknown);
   const hash = createHash("sha256").update(bytes).digest("hex");
@@ -138,7 +139,10 @@ async function main(): Promise<void> {
     if (!process.env.OPENAI_API_KEY?.trim()) {
       throw new Error("OPENAI_API_KEY ausente. Nenhuma busca foi iniciada.");
     }
+    const comparingK = mode === "--compare-k";
+    const comparisonK = 10;
     const metrics: QuestionMetrics[] = [];
+    const metricsAt10: QuestionMetrics[] = [];
     const rankedTraces: Array<Array<{
       rank: number;
       chunkId: string;
@@ -148,9 +152,12 @@ async function main(): Promise<void> {
     }>> = [];
     for (const [i, question] of dataset.questions.entries()) {
       const started = performance.now();
-      const answer = await search.search(question.query, dataset.k);
+      const answer = await search.search(question.query, comparingK ? comparisonK : dataset.k);
       const scored = evaluateQuestion(question as EvaluationQuestion, answer.results, dataset.k);
       metrics.push(scored);
+      if (comparingK) {
+        metricsAt10.push(evaluateQuestion(question as EvaluationQuestion, answer.results, comparisonK));
+      }
       rankedTraces.push(answer.results.map((hit, index) => ({
         rank: index + 1,
         chunkId: hit.chunkId,
@@ -159,7 +166,7 @@ async function main(): Promise<void> {
         score: hit.score,
       })));
       console.log(
-        `${String(i + 1).padStart(2, "0")}/${dataset.questions.length} ${question.id} | Recall@${dataset.k}=${scored.recallAtK.toFixed(3)} | RR=${scored.reciprocalRankAtK.toFixed(3)} | ${Math.round(performance.now() - started)}ms`,
+        `${String(i + 1).padStart(2, "0")}/${dataset.questions.length} ${question.id} | Recall@${dataset.k}=${scored.recallAtK.toFixed(3)} | RR@${dataset.k}=${scored.reciprocalRankAtK.toFixed(3)}${comparingK ? ` | Recall@10=${metricsAt10[i].recallAtK.toFixed(3)} | RR@10=${metricsAt10[i].reciprocalRankAtK.toFixed(3)}` : ""} | ${Math.round(performance.now() - started)}ms`,
       );
     }
     // The global search consults the live active corpus. A mid-run publication
@@ -178,6 +185,7 @@ async function main(): Promise<void> {
       throw new Error("O acervo ativo mudou durante as consultas; resultados descartados. Repita em corpus estável.");
     }
     const summary = aggregateMetrics(metrics, dataset.k);
+    const summaryAt10 = comparingK ? aggregateMetrics(metricsAt10, comparisonK) : null;
     const report = {
       generatedAt: new Date().toISOString(),
       datasetVersion: dataset.version,
@@ -187,9 +195,11 @@ async function main(): Promise<void> {
       activeProcessingRunIds: snapshot,
       activeCorpus,
       summary,
+      ...(comparingK ? { summaryAt10, evaluationMode: "paired-k5-k10-single-embedding-per-question" } : {}),
       perQuestion: metrics.map((row, index) => ({
         ...row,
         query: dataset.questions[index].query,
+        ...(comparingK ? { at10: metricsAt10[index] } : {}),
         rankedHits: rankedTraces[index],
       })),
       limitations: [
@@ -199,11 +209,12 @@ async function main(): Promise<void> {
         "O conjunto sintético é pequeno e não pode ser extrapolado para documentos reais da UFRRJ.",
       ],
     };
-    await mkdir(dirname(OUTPUT), { recursive: true });
-    await writeFile(OUTPUT, JSON.stringify(report, null, 2) + "\n", "utf8");
+    const output = comparingK ? COMPARE_OUTPUT : OUTPUT;
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, JSON.stringify(report, null, 2) + "\n", "utf8");
     console.log("\nResultados de recuperação:");
-    console.log(JSON.stringify(summary, null, 2));
-    console.log(`Relatório salvo em: ${OUTPUT}`);
+    console.log(JSON.stringify({ top5: summary, ...(comparingK ? { top10: summaryAt10 } : {}) }, null, 2));
+    console.log(`Relatório salvo em: ${output}`);
   } finally {
     await prisma.$disconnect();
   }
