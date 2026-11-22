@@ -52,6 +52,8 @@
 ## Evoluções pós-V0
 - [ ] TCC-21 — Agente de coleta automática do portal
 - [x] TCC-38 — Diagnóstico exploratório Q11 executado em 22/11/2026 (3 embeddings, corpus com quatro versões ativas estáveis): busca original Top-5 0/2; Top-10 2/2 (primeiro relevante rank 7, segundo rank 10); Top-20 2/2. Duas consultas específicas top-5 cada: 2/2 (ranks 4 e 1); original top-20 ~1217 ms, consultas separadas ~662+664 ms, sem medição de preço em moeda. Aumentar K de 5 para 10 resolveria **somente este caso**, sem mais embeddings; não mudar padrão global antes de avaliação controlada das 12 perguntas e de corpus independente.
+- [ ] TCC-22 — Busca lexical e híbrida
+- [ ] TCC-39 — Comparação pareada Top-5 vs Top-10 nas 12 perguntas, com mesmo gabarito e corpus: runner `npm run eval:compare-k` publicado, preflight e 12 embeddings de consulta; **falta execução local** antes de decidir uma alteração no K padrão. Não se trata de validação independente.
 - [ ] TCC-23 — Comparação de estratégias de chunking
 - [ ] TCC-24 — Comparação de modelos de embedding
 - [ ] TCC-25 — Estudos experimentais e escrita acadêmica
