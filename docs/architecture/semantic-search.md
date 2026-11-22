@@ -1,6 +1,6 @@
 # TCC-11 — Busca semântica (primeiro incremento)
 
-**Status:** primeiro incremento de busca exata aprovado na CI em 21/11/2026. Endpoint HTTP e seus testes publicados; aguardando validação local e CI.
+**Status:** TCC-11 aprovado localmente (47 testes unitários, 12 de integração e 1 E2E) e na CI em 21/11/2026. TCC-12 — resultado com páginas e offsets — publicado, aguardando validação.
 
 ## Contrato inicial
 
@@ -84,3 +84,84 @@ npm run test:e2e
 Esperado: **47 testes unitários, 12 de integração e 1 E2E**, mantendo o teste E2E sem chamadas reais à OpenAI. A execução do GitHub Actions também precisa ficar verde.
 
 **Próximo incremento:** anexar `ChunkSpan` e `Page` aos resultados com número de página, `Document` e offsets para evidência rastreável.
+
+## Terceiro incremento — referências documentais verificáveis (TCC-12)
+
+O endpoint retorna o mesmo ranking por similaridade, mas cada resultado agora contém:
+
+- `document`: `id`, `title`, `originalFilename`, `sourceUrl` (pode ser `null`, especialmente quando o documento foi enviado manualmente).
+- `sources[]`: uma referência por `ChunkSpan` do resultado, na ordem original do chunk. Cada referência possui `pageId`, `pageNumber`, `extractionRunId`, `pageStartOffset`, `pageEndOffset`, `chunkStartOffset`, `chunkEndOffset` e `excerpt` extraído da `Page.content`.
+
+**Exemplo ilustrativo** de chunk que atravessa duas páginas:
+
+```json
+{
+  "chunkId": "…",
+  "chunkIndex": 0,
+  "content": "Texto semelhante",
+  "score": 0.93,
+  "document": {
+    "id": "…",
+    "title": "Regulamento",
+    "originalFilename": "regulamento.pdf",
+    "sourceUrl": null
+  },
+  "sources": [
+    {
+      "pageId": "…",
+      "pageNumber": 1,
+      "extractionRunId": "…",
+      "pageStartOffset": 0,
+      "pageEndOffset": 10,
+      "chunkStartOffset": 0,
+      "chunkEndOffset": 10,
+      "excerpt": "Texto seme"
+    },
+    {
+      "pageId": "…",
+      "pageNumber": 2,
+      "extractionRunId": "…",
+      "pageStartOffset": 0,
+      "pageEndOffset": 6,
+      "chunkStartOffset": 10,
+      "chunkEndOffset": 16,
+      "excerpt": "lhante"
+    }
+  ]
+}
+```
+
+Os offsets são em **unidades UTF-16**, com início inclusivo e fim exclusivo (`[start,end)`), compatíveis com `String.prototype.slice` no JavaScript. O campo `excerpt` é transcrito diretamente do texto extraído de cada página, **não é uma justificativa escrita pelo modelo**.
+
+### Garantias da V0
+
+1. A busca carrega os `ChunkSpan` associados aos hits após o ranking e verifica que as páginas pertencem à **mesma ExtractionRun**.
+2. Os spans devem começar no offset 0 do chunk, ser contíguos e terminar exatamente no comprimento do chunk; índices e tamanhos precisam ser válidos.
+3. Cada `excerpt` precisa corresponder simultaneamente aos offsets da `Page.content` e da `Chunk.content`.
+4. Caso falte um span, haja lacunas, página de outra extração ou texto inconsistente, a consulta falha com conflito (HTTP 409): **não devolvemos referências fabricadas ou silenciosamente incompletas**.
+5. Uma referência identifica uma **página e trecho de texto extraído**, não garante coordenadas visuais do PDF, nem que o trecho sozinho responde à pergunta. Essa validação semântica exigirá avaliação de relevância mais adiante.
+6. Resultados com origem multipágina possuem mais de um item em `sources[]` e conservam a ordem para reconstruir o texto integral do chunk.
+7. A consulta continua restrita à `ProcessingRun` e ao modelo de embedding especificados; ainda não seleciona versões ativas nem pesquisa todo o corpus.
+
+### Testes publicados (aguardando validação)
+
+- `test/unit/semantic-search.service.spec.ts`: mais **2 casos**, cobrindo spans multipágina com emoji (UTF-16) e recusa de referências ausentes/inconsistentes.
+- `test/integration/semantic-search.integration.spec.ts`: teste real de pgvector agora cria `Page` e `ChunkSpan` de duas páginas para um resultado, verificando título, número da página, offsets e reconstrução do texto.
+- `test/e2e/extraction.e2e.spec.ts`: o E2E completo confere `document`, `sources[]` e equivalência entre `excerpt` e os trechos originais das páginas.
+
+### Validação local
+
+Com `DATABASE_URL`/Redis apontando **somente para o ambiente de testes**:
+
+```powershell
+git pull origin main
+npm run lint
+npm run build
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+```
+
+Resultado esperado: **49 testes unitários, 12 testes de integração e 1 E2E**; os testes permanecem sem chamadas pagas à OpenAI.
+
+**Próxima etapa:** disponibilizar leitura direta de uma página (`get_page`) e integrar as referências aos tools do MCP. A evidência atual é textual (sem coordenadas na imagem renderizada).
