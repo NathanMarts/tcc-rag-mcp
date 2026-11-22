@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "eval:preflight": "node dist/evaluation/run-benchmark.js --preflight",
     "eval:run": "node dist/evaluation/run-benchmark.js --run",
-    "eval:diagnose-q11": "node dist/evaluation/diagnose-q11.js"
+    "eval:diagnose-q11": "node dist/evaluation/diagnose-q11.js",
+    "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k"
   },
   "repository": {
     "type": "git",
