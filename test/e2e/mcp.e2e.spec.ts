@@ -98,7 +98,7 @@ describe("MCP stdio: client → tools/list → tools/call → database", () => {
 
     const search = await client.callTool({
       name: "search_documents",
-      arguments: { processingRunId: randomUUID(), query: "documentação", limit: 2 },
+      arguments: { query: "documentação", limit: 2 },
     });
     expect(search.isError).toBe(true);
     const text = search.content[0];
