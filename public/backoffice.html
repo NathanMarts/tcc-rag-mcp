@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acervo · RAG Lab</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #0c111a; color: #eff4fa; font-synthesis: none; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(ellipse at 75% 0%,#152536 0%,#0c111a 37%,#0b1019 100%); min-height: 100vh; }
+    button, input { font: inherit; } button { cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .shell { display: grid; grid-template-columns: 226px minmax(0,1fr); min-height: 100vh; }
+    aside { position: sticky; top: 0; height: 100vh; padding: 30px 18px; background: #101722; border-right: 1px solid #233044; }
+    .logo { display: flex; gap: 12px; align-items: center; padding: 0 12px 35px; }
+    .mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; font-size: 20px;
+      background: #1b443e; color: #8cebc0; font-weight: 800; }
+    .logo strong { display: block; font-size: 17px; letter-spacing: -.6px; } .logo small { display: block; color: #8f9eb2; margin-top: 3px; }
+    .nav-label { color: #71829a; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; padding: 12px; font-weight: 800; }
+    .nav-item { display: flex; padding: 13px 14px; gap: 10px; align-items: center; color: #a9b9cb; border-radius: 11px;
+      text-decoration: none; font-size: 13px; font-weight: 600; }
+    .nav-item.active { background: #1d3837; color: #a1efd0; }
+    .side-foot { position: absolute; bottom: 24px; padding: 18px 12px; left: 12px; right: 12px; border-top: 1px solid #243145; }
+    .side-foot b { font-size: 12px; } .side-foot p { margin: 6px 0 0; line-height: 1.5; color: #8798ae; font-size: 11px; }
+    main { width: min(1320px,100%); margin: 0 auto; padding: 38px clamp(18px,4vw,56px) 80px; }
+    .eyebrow { color: #7de1ad; letter-spacing: 2px; font-weight: 800; font-size: 11px; text-transform: uppercase; }
+    h1 { font-size: clamp(26px,3.2vw,38px); margin: 6px 0 8px; letter-spacing: -1.4px; font-weight: 770; }
+    .subtitle { margin: 0; color: #95a6bb; font-size: 14px; line-height: 1.65; }
+    .heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+    .button { background: #86e7b7; color: #0b1a18; border: 1px solid transparent; padding: 11px 15px;
+      font-weight: 760; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+    .button:hover:not(:disabled) { background: #9ff5ce; }
+    .button.ghost { color: #c4d2e0; border: 1px solid #334153; background: #182230; }
+    .button.ghost:hover:not(:disabled) { background: #223146; }
+    .button.minor { padding: 8px 11px; font-size: 11px; background: #1c2838; color: #d6e5ef; border-color: #334358; }
+    .button.danger { color: #febeb7; border-color: #5a3438; background: #312023; }
+    .metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-top: 30px; }
+    .metric { background: linear-gradient(155deg,#182332,#141d2a); border: 1px solid #29384a; border-radius: 16px; padding: 19px 21px; }
+    .metric .m-title { display: flex; gap: 8px; align-items: center; color: #91a6bd; font-size: 12px; }
+    .metric strong { font-size: 29px; display: block; margin-top: 12px; letter-spacing: -.8px; }
+    .metric .m-foot { color: #7589a2; font-size: 11px; margin-top: 5px; }
+    .section-title { display: flex; align-items: center; gap: 10px; margin: 34px 0 15px; font-size: 18px; font-weight: 750; letter-spacing: -.4px; }
+    .section-title span { background: #20392f; color: #8be1af; padding: 4px 8px; border-radius: 7px; font-size: 11px; letter-spacing: normal; }
+    .upload { border: 1px dashed #42675b; background: #12231f; display: flex; gap: 16px; align-items: center; border-radius: 15px;
+      padding: 18px 22px; transition: .2s; margin-top: 16px; cursor: pointer; }
+    .upload.drag { background: #1b3730; border-color: #98f3c3; }
+    .upload-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      background: #1c4539; color: #9df2c5; font-size: 24px; flex-shrink: 0; }
+    .upload b { font-size: 13px; display: block; } .upload p { color: #88a599; font-size: 12px; margin: 5px 0 0; line-height: 1.5; }
+    .upload button { margin-left: auto; }
+    .toolbar { margin: 25px 0 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .filters { display: flex; gap: 5px; overflow: auto; padding: 3px; background: #151f2b; border: 1px solid #27364b; border-radius: 11px; }
+    .filter { border: 0; background: transparent; color: #9aadbf; font-size: 12px; font-weight: 650; border-radius: 8px; padding: 8px 12px; }
+    .filter.active { background: #2c3f4d; color: #e9f3fa; }
+    .search { background: #151e2a; border: 1px solid #2f4053; color: #e6eff8; padding: 10px 12px; border-radius: 10px;
+      width: min(250px,100%); outline: none; font-size: 13px; }
+    .search:focus { border-color: #7fc5a9; }
+    .list { display: grid; gap: 12px; }
+    .doc { border: 1px solid #27374b; background: #141e2b; border-radius: 15px; padding: 20px 20px 16px; }
+    .doc-head { display: flex; align-items: flex-start; gap: 13px; }
+    .file-icon { flex-shrink: 0; width: 42px; height: 48px; background: #2b303e; border: 1px solid #404e60; color: #b9d2e1;
+      border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 900; }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-title { margin: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; font-weight: 760; }
+    .meta { color: #8799ad; display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; }
+    .doc-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+    .pill { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 750; }
+    .pill.success { background: #193c32; color: #83e5b6; } .pill.warning { background: #3a321f; color: #efd089; }
+    .pill.error { background: #45252a; color: #ffafaf; } .pill.neutral { background: #283448; color: #a9bdd2; }
+    .stages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; padding-top: 17px; margin-top: 17px;
+      border-top: 1px solid #28374a; }
+    .stage .stage-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px;
+      font-size: 11px; font-weight: 700; color: #becbdb; }
+    .stage .stage-detail { color: #7b90a6; font-weight: 500; font-size: 10px; }
+    .track { height: 5px; border-radius: 100px; background: #2c3b4d; overflow: hidden; }
+    .fill { height: 100%; background: #8aeaba; border-radius: inherit; transition: width .4s; }
+    .fill.loading { background: #f1cb81; } .fill.error { background: #ed9292; }
+    .doc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .idline { color: #72879e; font-size: 10px; font-family: ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .idline button { color: #9fb4ca; border: 0; background: none; cursor: pointer; margin-left: 5px; font: inherit; }
+    .doc-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+    .alert { margin: 14px 0; border-radius: 10px; padding: 11px 15px; font-size: 12px; line-height: 1.5;
+      border: 1px solid #4e4640; background: #2d261f; color: #f0cbac; }
+    .alert.info { background: #172834; border-color: #315063; color: #b3d9ea; }
+    .alert.danger { background: #352228; border-color: #784247; color: #f5b9bc; }
+    .empty { color: #879aaf; border: 1px dashed #33475c; padding: 48px; text-align: center; border-radius: 15px; font-size: 13px; }
+    .footnote { color: #687d96; margin-top: 26px; line-height: 1.7; font-size: 11px; }
+    .small { font-size: 11px; color: #9bb1c3; }
+    #file-input { display: none; }
+    @media (max-width:950px) { .shell { grid-template-columns: 1fr; } aside { position: static; height: auto; padding: 10px 18px; border-bottom: 1px solid #293848; }
+      aside .nav-label,aside .nav-item,aside .side-foot { display: none; } .logo { padding: 5px 0; } main { padding-top: 24px; } }
+    @media (max-width:700px) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .stages { grid-template-columns: 1fr; }
+      .doc-head { flex-wrap: wrap; } .doc-side { flex: 1; justify-content: flex-start; } .upload { flex-wrap: wrap; }
+      .upload button { margin: 0; } .toolbar { align-items: stretch; } .filters { width: 100%; } .search { width: 100%; max-width: none; }
+      .doc-foot { align-items: flex-start; } }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="logo"><div class="mark">◈</div><div><strong>RAG Lab</strong><small>Gestão documental</small></div></div>
+    <div class="nav-label">Espaço de trabalho</div>
+    <a class="nav-item active" href="/backoffice">▦ &nbsp; Visão geral</a>
+    <div class="side-foot"><b>Ambiente local</b><p>Somente para desenvolvimento. Não exponha o backoffice à internet sem autenticação e autorização.</p></div>
+  </aside>
+  <main>
+    <div class="heading">
+      <div><div class="eyebrow">TCC · UFRRJ</div><h1>Acervo de documentos</h1>
+      <p class="subtitle">Acompanhe cada PDF, da ingestão à indexação vetorial, com dados reais das filas e do banco.</p></div>
+      <div class="top-actions"><span class="small" id="last-update">Consultando...</span><button class="button ghost" id="refresh">↻ Atualizar</button></div>
+    </div>
+    <section class="metrics" aria-label="Indicadores">
+      <div class="metric"><div class="m-title">▤ &nbsp; Documentos</div><strong id="metric-total">—</strong><div class="m-foot">Registros no banco</div></div>
+      <div class="metric"><div class="m-title">◉ &nbsp; Indexados</div><strong id="metric-indexed">—</strong><div class="m-foot">Chunks com embeddings completos</div></div>
+      <div class="metric"><div class="m-title">◎ &nbsp; Publicados</div><strong id="metric-published">—</strong><div class="m-foot">No acervo pesquisável</div></div>
+      <div class="metric"><div class="m-title">◷ &nbsp; Pendentes</div><strong id="metric-pending">—</strong><div class="m-foot">Em processamento ou não iniciados</div></div>
+    </section>
+
+    <h2 class="section-title">Ingestão de arquivos <span>PDF</span></h2>
+    <div class="upload" id="drop-zone" role="button" tabindex="0" aria-label="Selecionar arquivo PDF">
+      <div class="upload-icon">↥</div>
+      <div><b>Arraste um PDF aqui ou selecione um arquivo</b>
+        <p>Até 15 MB por arquivo · Você acompanha extração, chunks e embeddings aqui.</p></div>
+      <button class="button" type="button" id="choose-file">+ Novo documento</button>
+    </div>
+    <input type="file" id="file-input" accept="application/pdf,.pdf" aria-label="Arquivo PDF">
+    <div id="notice" aria-live="polite"></div>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrar documentos">
+        <button type="button" class="filter active" data-filter="all">Todos</button>
+        <button type="button" class="filter" data-filter="INDEXED">Indexados</button>
+        <button type="button" class="filter" data-filter="active">Publicados</button>
+        <button type="button" class="filter" data-filter="pending">Pendentes</button>
+        <button type="button" class="filter" data-filter="FAILED">Erros</button>
+      </div>
+      <input class="search" type="search" id="search" placeholder="Buscar por nome..." aria-label="Buscar documentos">
+    </div>
+    <div id="document-list" class="list"><div class="empty">Carregando documentos...</div></div>
+    <p class="footnote">Atualização automática a cada 5 segundos · Dados obtidos do PostgreSQL e da fila de embeddings.
+      Gerar embeddings utiliza a API OpenAI e pode ter custo. A publicação no MCP é uma etapa separada.</p>
+  </main>
+</div>
+<script>
+(function () {
+  "use strict";
+  var state = {data: null, filter: "all", search: "", busy: false, loading: false};
+  var $ = function (id) { return document.getElementById(id); };
+  function escapeHtml(input) {
+    return String(input == null ? "" : input).replace(/[&<>"']/g, function (m) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];
+    });
+  }
+  function fmtSize(n) {
+    var num = Number(n);
+    if (!Number.isFinite(num)) return "?";
+    return num < 1048576 ? Math.round(num / 1024) + " KB" : (num / 1048576).toFixed(1) + " MB";
+  }
+  function fmtDate(value) {
+    try { return new Intl.DateTimeFormat("pt-BR", {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(value)); }
+    catch { return String(value); }
+  }
+  function pill(label, type) { return '<span class="pill ' + type + '">' + escapeHtml(label) + '</span>'; }
+  function notify(message, type) {
+    $("notice").innerHTML = '<div class="alert ' + (type || "info") + '">' + escapeHtml(message) + '</div>';
+  }
+  function currentState(doc) {
+    if (doc.state === "FAILED") return ["Erro", "error"];
+    if (doc.published) return ["Publicado", "success"];
+    if (doc.indexed) return ["Indexado", "success"];
+    if (doc.state === "EMBEDDING") return ["Gerando vetores", "warning"];
+    if (doc.state === "CHUNKING") return ["Gerando chunks", "warning"];
+    if (doc.state === "EXTRACTING") return ["Extraindo", "warning"];
+    return ["Aguardando", "neutral"];
+  }
+  function step(label, detail, width, phase) {
+    return '<div class="stage"><div class="stage-head"><span>' + escapeHtml(label) +
+      '</span><span class="stage-detail">' + escapeHtml(detail) + '</span></div>' +
+      '<div class="track"><div class="fill ' + (phase || "") + '" style="width:' +
+      Math.max(0,Math.min(100,width)) + '%"></div></div></div>';
+  }
+  function renderDoc(doc) {
+    var ex = doc.extraction, pr = doc.processing, st = currentState(doc);
+    var eDone = ex && ex.status === "READY";
+    var pDone = pr && pr.status === "READY";
+    var indexPct = doc.indexed ? 100 : (pr && pr.chunkCount ? Math.floor(100 * pr.embeddingsStored / pr.chunkCount) : 0);
+    var step1 = step("01 · Extração", eDone ? String(ex.pageCount) + " pág." : (ex ? ex.status : "Não iniciada"), eDone ? 100 : (ex ? 35 : 0), ex && ex.status === "FAILED" ? "error" : "loading");
+    var step2 = step("02 · Chunking", pDone ? String(pr.chunkCount) + " chunks" : (pr ? pr.status : "Aguardando"), pDone ? 100 : (pr ? 35 : 0), pr && pr.status === "FAILED" ? "error" : "loading");
+    var step3 = step("03 · Embeddings", pr ? pr.embeddingsStored + " / " + pr.embeddingsExpected : "Aguardando", indexPct, doc.state === "FAILED" ? "error" : (doc.indexed ? "" : "loading"));
+    var buttons = '';
+    if (!ex && state.data.capabilities.automaticUpload) {
+      buttons += '<button class="button minor" data-action="process" data-id="' + escapeHtml(doc.id) + '">Iniciar processamento</button>';
+    }
+    if (state.data.capabilities.canPublish && doc.indexed && !doc.published) {
+      buttons += '<button class="button minor" data-action="publish" data-id="' + escapeHtml(doc.id) +
+        '" data-run="' + escapeHtml(pr.id) + '">Publicar no MCP</button>';
+    }
+    if (state.data.capabilities.canPublish && doc.published) {
+      buttons += '<button class="button minor danger" data-action="unpublish" data-id="' + escapeHtml(doc.id) + '">Despublicar</button>';
+    }
+    var error = (ex && ex.error) || (pr && pr.error);
+    var errorHtml = error ? '<div class="alert danger">' + escapeHtml(error) + '</div>' : '';
+    return '<article class="doc"><div class="doc-head"><div class="file-icon">PDF</div>' +
+      '<div class="doc-info"><h3 class="doc-title">' + escapeHtml(doc.filename) + '</h3>' +
+      '<div class="meta"><span>' + fmtSize(doc.sizeBytes) + '</span><span>' + fmtDate(doc.createdAt) + '</span>' +
+      '<span>' + (doc.activeProcessingRunId ? 'Versão ativa disponível' : 'Não publicado') + '</span></div></div>' +
+      '<div class="doc-side">' + pill(st[0],st[1]) + '</div></div>' + errorHtml +
+      '<div class="stages">' + step1 + step2 + step3 + '</div>' +
+      '<div class="doc-foot"><span class="idline">ID: ' + escapeHtml(doc.id.slice(0,8)) +
+      '...<button data-action="copy" data-id="' + escapeHtml(doc.id) + '">Copiar ID</button></span>' +
+      '<div class="doc-buttons">' + buttons + '</div></div></article>';
+  }
+  function render() {
+    if (!state.data) return;
+    var data = state.data;
+    $("metric-total").textContent = data.total;
+    $("metric-indexed").textContent = data.indexed;
+    $("metric-published").textContent = data.published;
+    $("metric-pending").textContent = data.pending;
+    $("last-update").textContent = "Atualizado " + new Intl.DateTimeFormat("pt-BR",{hour:"2-digit", minute:"2-digit", second:"2-digit"}).format(new Date(data.generatedAt));
+    var docs = data.documents.filter(function (d) {
+      if (!d.filename.toLocaleLowerCase("pt-BR").includes(state.search)) return false;
+      if (state.filter === "INDEXED") return d.indexed;
+      if (state.filter === "active") return !!d.activeProcessingRunId;
+      if (state.filter === "pending") return !d.indexed && d.state !== "FAILED";
+      if (state.filter === "FAILED") return d.state === "FAILED";
+      return true;
+    });
+    $("document-list").innerHTML = docs.length ? docs.map(renderDoc).join("") :
+      '<div class="empty">Nenhum documento encontrado com esses filtros.</div>';
+  }
+  async function request(url, opts) {
+    var response = await fetch(url, Object.assign({cache:"no-store"},opts || {}));
+    if (!response.ok) {
+      var reason = "";
+      try {
+        var body = await response.json();
+        reason = Array.isArray(body.message) ? body.message.join("; ") : (body.message || "");
+      } catch {}
+      throw new Error(reason || "Erro HTTP " + response.status);
+    }
+    return response.json();
+  }
+  async function refresh() {
+    if (state.loading || state.busy || document.hidden) return;
+    state.loading = true;
+    try {
+      state.data = await request("/backoffice/api/overview");
+      render();
+    } catch (error) {
+      notify("Não foi possível atualizar o painel: " + error.message, "danger");
+    } finally { state.loading = false; }
+  }
+  async function upload(file) {
+    if (!file) return;
+    if (!(/\.pdf$/i.test(file.name)) || file.size > 15 * 1024 * 1024 || file.size === 0) {
+      notify("Selecione um PDF de até 15 MB.", "danger"); return;
+    }
+    var automatic = state.data && state.data.capabilities.automaticUpload;
+    if (automatic && !window.confirm("Iniciar processamento automático de " + file.name + "? A geração de embeddings consome créditos da API OpenAI.")) return;
+    state.busy = true;
+    $("choose-file").disabled = true;
+    notify("Enviando " + file.name + "...", "info");
+    try {
+      var form = new FormData();
+      form.append("file",file);
+      await request("/documents", {method:"POST",body:form});
+      notify("PDF cadastrado: " + file.name + (automatic ? ". Pipeline automático iniciado." : ". O processamento automático está desabilitado."), "info");
+    } catch (error) { notify("Falha no upload: " + error.message, "danger"); }
+    finally { state.busy = false; $("choose-file").disabled = false; $("file-input").value = ""; await refresh(); }
+  }
+  async function action(button) {
+    var type = button.dataset.action;
+    var id = button.dataset.id;
+    if (type === "copy") {
+      try { await navigator.clipboard.writeText(id); notify("ID copiado.", "info"); }
+      catch { notify("Não foi possível copiar o ID automaticamente.", "danger"); }
+      return;
+    }
+    var message = type === "process" ?
+      "Processar este PDF? Isso gerará embeddings e poderá consumir créditos OpenAI. Não repita a operação." :
+      type === "publish" ?
+      "Publicar a versão indexada no MCP? ATENÇÃO: isso altera o acervo ativo e pode invalidar o benchmark sintético." :
+      "Despublicar este documento do acervo ativo do MCP? Os embeddings continuarão armazenados.";
+    if (!window.confirm(message)) return;
+    var url = type === "process" ? "/documents/" + id + "/auto-process" : "/documents/" + id + "/active-processing-run";
+    var options = type === "process" ? {method:"POST"} : type === "publish" ?
+      {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({processingRunId:button.dataset.run})} :
+      {method:"DELETE"};
+    button.disabled = true; state.busy = true;
+    try {
+      await request(url, options);
+      notify(type === "process" ? "Processamento iniciado." : type === "publish" ? "Versão publicada." : "Versão despublicada.", "info");
+    } catch (error) { notify("Não foi possível concluir: " + error.message, "danger"); }
+    finally { state.busy = false; await refresh(); }
+  }
+  $("refresh").addEventListener("click",refresh);
+  $("choose-file").addEventListener("click",function (e) {e.stopPropagation();$("file-input").click();});
+  $("drop-zone").addEventListener("click",function (e) { if (!e.target.closest("button")) $("file-input").click(); });
+  $("drop-zone").addEventListener("keydown",function (e) { if (e.key === "Enter" || e.key === " ") {e.preventDefault();$("file-input").click();} });
+  $("file-input").addEventListener("change",function (e) {upload(e.target.files[0]);});
+  $("drop-zone").addEventListener("dragover",function (e) {e.preventDefault();$("drop-zone").classList.add("drag");});
+  $("drop-zone").addEventListener("dragleave",function () {$("drop-zone").classList.remove("drag");});
+  $("drop-zone").addEventListener("drop",function (e) {e.preventDefault();$("drop-zone").classList.remove("drag");upload(e.dataTransfer.files[0]);});
+  $("search").addEventListener("input",function (e) {state.search = e.target.value.toLocaleLowerCase("pt-BR");render();});
+  document.querySelectorAll(".filter").forEach(function (el) {
+    el.addEventListener("click",function () {
+      state.filter = el.dataset.filter;
+      document.querySelectorAll(".filter").forEach(function (btn) {btn.classList.toggle("active",btn === el);});
+      render();
+    });
+  });
+  $("document-list").addEventListener("click",function (e) {
+    var btn = e.target.closest("button[data-action]");if (btn && !state.busy) action(btn);
+  });
+  refresh();
+  window.setInterval(refresh,5000);
+})();
+</script>
+</body>
+</html>
