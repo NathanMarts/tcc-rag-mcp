@@ -1,6 +1,8 @@
 # Avaliação quantitativa da recuperação semântica — V0
 
-**Primeira linha de base medida em 22/11/2026:** [Recall@5, MRR@5 e análise de falha da Q11](baseline-v0-2026-11-22.md). Os resultados foram medidos usando o conjunto sintético e quatro documentos ativos; não são uma avaliação do Copilot nem de documentos reais.\n\n## Perguntas de pesquisa
+**Primeira linha de base medida em 22/11/2026:** [Recall@5, MRR@5 e análise de falha da Q11](baseline-v0-2026-11-22.md). Os resultados foram medidos usando o conjunto sintético e quatro documentos ativos; não são uma avaliação do Copilot nem de documentos reais.
+
+## Perguntas de pesquisa
 
 Quão bem o mecanismo de busca semântica recupera **evidências verificáveis** do acervo documental? Esta avaliação mede **recuperação**, não a correção de respostas do Copilot, capacidade de esclarecimento ou veracidade da fonte.
 
