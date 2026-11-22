@@ -22,7 +22,8 @@
     "eval:run": "node dist/evaluation/run-benchmark.js --run",
     "eval:diagnose-q11": "node dist/evaluation/diagnose-q11.js",
     "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k",
-    "corpus:download": "node scripts/download-ufrrj-corpus.mjs"
+    "corpus:download": "node scripts/download-ufrrj-corpus.mjs",
+    "corpus:inspect": "node dist/evaluation/inspect-real-corpus.js"
   },
   "repository": {
     "type": "git",
