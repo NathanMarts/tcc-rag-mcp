@@ -1,0 +1,342 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Activity, ArrowDownToLine, BookOpenCheck, Check, CheckCircle2, CircleAlert, Clock3,
+  CloudUpload, Database, FileText, FolderOpen, Layers3, LoaderCircle, RefreshCw,
+  Search, ServerCog, ShieldCheck, Upload, X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+import { api, type Document as CorpusDocument, type Overview } from "@/lib/api";
+
+type Filter = "all" | "indexed" | "published" | "pending" | "failed";
+type Notice = { message: string; error?: boolean };
+const filters: { id: Filter; label: string }[] = [
+  { id: "all", label: "Todos" },
+  { id: "indexed", label: "Indexados" },
+  { id: "published", label: "Publicados" },
+  { id: "pending", label: "Pendentes" },
+  { id: "failed", label: "Erros" },
+];
+
+function formatSize(value: string) {
+  const size = Number(value);
+  if (!Number.isFinite(size)) return "—";
+  return size < 1_048_576 ? `${Math.round(size / 1_024)} KB` : `${(size / 1_048_576).toFixed(1)} MB`;
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short", timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function stateBadge(doc: CorpusDocument) {
+  if (doc.state === "FAILED") return <Badge variant="destructive"><CircleAlert className="size-3" /> Erro</Badge>;
+  if (doc.published) return <Badge><CheckCircle2 className="size-3" /> Publicado</Badge>;
+  if (doc.indexed) return <Badge><CheckCircle2 className="size-3" /> Indexado</Badge>;
+  if (doc.state === "EMBEDDING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Embeddings</Badge>;
+  if (doc.state === "CHUNKING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Chunking</Badge>;
+  if (doc.state === "EXTRACTING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Extraindo</Badge>;
+  return <Badge variant="secondary"><Clock3 className="size-3" /> Aguardando</Badge>;
+}
+
+function Stage({ label, detail, value, done, error }: {
+  label: string; detail: string; value: number; done: boolean; error?: boolean;
+}) {
+  return <div className="min-w-0 space-y-2">
+    <div className="flex items-center justify-between gap-2 text-[12px]">
+      <span className="flex items-center gap-1.5 font-semibold text-slate-200">
+        {error ? <CircleAlert className="size-3.5 text-red-300" /> :
+          done ? <Check className="size-3.5 text-emerald-300" /> :
+            <span className="size-1.5 rounded-full bg-amber-300/80" />}
+        {label}
+      </span>
+      <span className="truncate text-[11px] text-muted-foreground" title={detail}>{detail}</span>
+    </div>
+    <Progress
+      value={value}
+      className={cn("h-1.5", error && "[&_[data-slot=progress-indicator]]:bg-rose-400",
+        !done && !error && "[&_[data-slot=progress-indicator]]:bg-amber-300")}
+    />
+  </div>;
+}
+
+function DocumentCard({ doc, canPublish, canProcess, busy, onAction }: {
+  doc: CorpusDocument;
+  canPublish: boolean;
+  canProcess: boolean;
+  busy: boolean;
+  onAction: (kind: "process" | "publish" | "unpublish", doc: CorpusDocument) => void;
+}) {
+  const extraction = doc.extraction;
+  const processing = doc.processing;
+  const extracted = extraction?.status === "READY";
+  const chunked = processing?.status === "READY";
+  const count = processing?.embeddingsExpected ?? 0;
+  const progress = count > 0 ? Math.min(100, Math.round(100 * (processing?.embeddingsStored ?? 0) / count)) : 0;
+  const error = extraction?.error ?? processing?.error;
+  return <Card className="overflow-hidden transition-colors hover:border-slate-500/70">
+    <CardContent className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-start gap-3 sm:gap-4">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 text-primary">
+          <FileText className="size-5" strokeWidth={1.8} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="break-all text-sm font-semibold leading-6 text-foreground">{doc.filename}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            <span>{formatSize(doc.sizeBytes)}</span>
+            <span>{formatDate(doc.createdAt)}</span>
+            <span>{doc.activeProcessingRunId ? "Versão ativa" : "Não publicado"}</span>
+          </div>
+        </div>
+        {stateBadge(doc)}
+      </div>
+      {error && <div role="alert" className="mt-4 rounded-lg border border-rose-800/40 bg-rose-950/30 p-3 text-xs text-rose-200">{error}</div>}
+      <div className="mt-5 grid grid-cols-1 gap-5 border-t border-border pt-5 sm:grid-cols-3 sm:gap-4">
+        <Stage label="Extração" detail={extracted ? `${extraction.pageCount} pág.` : extraction?.status ?? "Aguardando"}
+          value={extracted ? 100 : 0} done={Boolean(extracted)} error={extraction?.status === "FAILED"} />
+        <Stage label="Chunking" detail={chunked ? `${processing.chunkCount} chunks` : processing?.status ?? "Aguardando"}
+          value={chunked ? 100 : 0} done={Boolean(chunked)} error={processing?.status === "FAILED"} />
+        <Stage label="Embeddings" detail={processing ? `${processing.embeddingsStored} / ${count}` : "Aguardando"}
+          value={progress} done={doc.indexed} error={doc.state === "FAILED"} />
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" title="Copiar ID do documento" className="font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
+          onClick={() => void navigator.clipboard.writeText(doc.id).catch(() => undefined)}>
+          {doc.id.slice(0, 8)}… <span className="text-slate-500">Copiar ID</span>
+        </button>
+        <div className="flex flex-wrap gap-2">
+          {canProcess && !extraction && <Button size="sm" variant="outline" disabled={busy}
+            onClick={() => onAction("process", doc)}>Iniciar processamento</Button>}
+          {canPublish && doc.indexed && !doc.published && <Button size="sm" variant="outline" disabled={busy}
+            onClick={() => onAction("publish", doc)}><BookOpenCheck /> Publicar</Button>}
+          {canPublish && doc.published && <Button size="sm" variant="destructive" disabled={busy}
+            onClick={() => onAction("unpublish", doc)}>Despublicar</Button>}
+        </div>
+      </div>
+    </CardContent>
+  </Card>;
+}
+
+function Metric({ label, value, detail, icon: Icon, emphasize = false }: {
+  label: string; value: number | string; detail: string;
+  icon: typeof FileText; emphasize?: boolean;
+}) {
+  return <Card className={cn("min-w-0", emphasize && "border-emerald-800/70 bg-emerald-950/20")}>
+    <CardContent className="p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{label}</span>
+        <Icon className={cn("size-4", emphasize ? "text-primary" : "text-slate-500")} />
+      </div>
+      <strong className="mt-3 block text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{value}</strong>
+      <span className="mt-1 block text-[11px] text-muted-foreground">{detail}</span>
+    </CardContent>
+  </Card>;
+}
+
+export default function App() {
+  const [data, setData] = useState<Overview | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inFlight = useRef(false);
+
+  const refresh = useCallback(async () => {
+    if (inFlight.current || document.hidden) return;
+    inFlight.current = true;
+    setLoading(true);
+    try {
+      setData(await api<Overview>("/backoffice/api/overview"));
+    } catch (error) {
+      setNotice({ message: error instanceof Error ? error.message : String(error), error: true });
+    } finally {
+      setLoading(false);
+      inFlight.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const interval = window.setInterval(() => void refresh(), 5_000);
+    return () => window.clearInterval(interval);
+  }, [refresh]);
+
+  async function upload(file: File | undefined) {
+    if (!file || busy) return;
+    if (!file.name.toLowerCase().endsWith(".pdf") || file.size === 0 || file.size > 15 * 1_024 * 1_024) {
+      setNotice({ message: "Selecione um PDF válido com até 15 MB.", error: true }); return;
+    }
+    if (data?.documents.some((d) => d.filename === file.name)
+      && !window.confirm("Já existe um documento com esse nome. Enviar novamente criará uma cópia. Continuar?")) return;
+    if (data?.capabilities.automaticUpload
+      && !window.confirm(`Enviar ${file.name} e iniciar processamento? A geração de embeddings usa créditos OpenAI.`)) return;
+    setBusy(true);
+    setNotice({ message: `Enviando ${file.name}...` });
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      await api<unknown>("/documents", { method: "POST", body: form });
+      setNotice({ message: data?.capabilities.automaticUpload
+        ? `Upload de ${file.name} concluído. Pipeline enfileirado.`
+        : `Upload de ${file.name} concluído. Processamento automático desabilitado.` });
+    } catch (error) {
+      setNotice({ message: error instanceof Error ? error.message : String(error), error: true });
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+      setBusy(false);
+      void refresh();
+    }
+  }
+
+  async function documentAction(kind: "process" | "publish" | "unpublish", doc: CorpusDocument) {
+    if (busy) return;
+    const messages = {
+      process: "Processar este PDF? Gerar embeddings pode consumir créditos OpenAI.",
+      publish: "Publicar esta versão no MCP? Isso altera o conjunto pesquisável e pode afetar o benchmark sintético.",
+      unpublish: "Despublicar este documento? Os chunks e embeddings serão mantidos.",
+    };
+    if (!window.confirm(messages[kind])) return;
+    setBusy(true);
+    try {
+      if (kind === "process") {
+        await api<unknown>(`/documents/${doc.id}/auto-process`, { method: "POST" });
+      } else if (kind === "publish" && doc.processing) {
+        await api<unknown>(`/documents/${doc.id}/active-processing-run`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ processingRunId: doc.processing.id }),
+        });
+      } else if (kind === "unpublish") {
+        await api<unknown>(`/documents/${doc.id}/active-processing-run`, { method: "DELETE" });
+      }
+      setNotice({ message: kind === "process" ? "Processamento enfileirado." :
+        kind === "publish" ? "Documento publicado." : "Documento despublicado." });
+    } catch (error) {
+      setNotice({ message: error instanceof Error ? error.message : String(error), error: true });
+    } finally {
+      setBusy(false);
+      void refresh();
+    }
+  }
+
+  const documents = (data?.documents ?? []).filter((doc) => {
+    if (!doc.filename.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR"))) return false;
+    if (filter === "indexed") return doc.indexed;
+    if (filter === "published") return Boolean(doc.activeProcessingRunId);
+    if (filter === "pending") return !doc.indexed && doc.state !== "FAILED";
+    if (filter === "failed") return doc.state === "FAILED";
+    return true;
+  });
+
+  return <div className="min-h-screen bg-halo lg:grid lg:grid-cols-[228px_minmax(0,1fr)]">
+    <aside className="border-b border-border bg-[#101722]/90 px-5 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-7">
+      <div className="flex items-center gap-3 px-1 lg:px-3">
+        <div className="flex size-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-900/40 text-primary"><Layers3 className="size-5" /></div>
+        <div><div className="text-[15px] font-extrabold tracking-tight">RAG Lab <span className="text-primary">.</span></div>
+          <p className="text-[11px] text-muted-foreground">Gestão documental</p></div>
+      </div>
+      <nav className="mt-7 hidden lg:block" aria-label="Navegação">
+        <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Espaço de trabalho</p>
+        <a href="/backoffice/" aria-current="page" className="flex items-center gap-3 rounded-lg bg-emerald-950/50 px-3 py-3 text-xs font-semibold text-primary">
+          <Database className="size-4" /> Acervo de documentos</a>
+      </nav>
+      <div className="mt-auto hidden border-t border-border pt-5 lg:block">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-200"><ShieldCheck className="size-4 text-primary" /> Ambiente local</div>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Painel de desenvolvimento. Não exponha esta API à internet sem autenticação.</p>
+      </div>
+    </aside>
+    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 sm:px-8 lg:px-10 lg:pt-11">
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-primary">TCC · UFRRJ</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-[-.045em] text-foreground sm:text-4xl">Acervo de documentos</h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Gerencie PDFs e acompanhe cada etapa, da extração à indexação vetorial.</p></div>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-[11px] text-muted-foreground sm:inline">
+            {data ? `Atualizado às ${new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" }).format(new Date(data.generatedAt))}` : "Conectando..."}
+          </span>
+          <Button variant="outline" disabled={loading || busy} onClick={() => void refresh()}>
+            <RefreshCw className={cn("size-4", loading && "animate-spin")} /> Atualizar</Button>
+        </div>
+      </div>
+
+      <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+        <Metric label="Documentos" value={data?.total ?? "—"} detail="Registros cadastrados" icon={FolderOpen} />
+        <Metric label="Indexados" value={data?.indexed ?? "—"} detail="Embeddings completos" icon={Database} emphasize />
+        <Metric label="Publicados" value={data?.published ?? "—"} detail="No acervo MCP" icon={BookOpenCheck} />
+        <Metric label="Pendentes" value={data?.pending ?? "—"} detail="Em processamento" icon={Activity} />
+      </div>
+
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-lg font-bold tracking-tight">Ingestão de arquivos</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Adicione novos PDFs sem utilizar o terminal.</p></div>
+        {data && <Badge variant={data.capabilities.automaticUpload ? "warning" : "outline"}>
+          {data.capabilities.automaticUpload ? "Processamento automático com custo" : "Apenas upload — sem embeddings"}
+        </Badge>}
+      </div>
+
+      <div role="button" tabIndex={0} aria-label="Escolher documento PDF"
+        className={cn("mt-4 flex cursor-pointer flex-col items-start gap-4 rounded-xl border border-dashed border-emerald-700/55 bg-emerald-950/20 p-5 transition-colors hover:border-emerald-400/60 hover:bg-emerald-950/30 sm:flex-row sm:items-center sm:p-6", dragging && "border-emerald-300 bg-emerald-950/40")}
+        onClick={() => fileRef.current?.click()}
+        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileRef.current?.click(); } }}
+        onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-900/40 text-primary"><CloudUpload className="size-6" /></div>
+        <div className="flex-1"><p className="text-sm font-semibold text-foreground">Arraste seu PDF aqui ou selecione um arquivo</p>
+          <p className="mt-1 text-xs text-muted-foreground">Até 15 MB · Acompanhe o pipeline logo abaixo.</p></div>
+        <Button disabled={busy} type="button" onClick={(event) => { event.stopPropagation(); fileRef.current?.click(); }}>
+          {busy ? <LoaderCircle className="animate-spin" /> : <Upload />} Novo documento
+        </Button>
+        <input ref={fileRef} type="file" accept=".pdf,application/pdf" className="hidden" aria-label="Arquivo PDF"
+          onChange={(event) => void upload(event.target.files?.[0])} />
+      </div>
+      {notice && <div role={notice.error ? "alert" : "status"} className={cn("mt-4 flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-xs",
+        notice.error ? "border-rose-800/60 bg-rose-950/40 text-rose-200" : "border-emerald-800/60 bg-emerald-950/25 text-emerald-200")}>
+        <span>{notice.message}</span><button aria-label="Fechar aviso" onClick={() => setNotice(null)}><X className="size-4" /></button>
+      </div>}
+
+      <section className="mt-11" aria-label="Documentos cadastrados">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3"><h2 className="text-lg font-bold tracking-tight">Documentos</h2>
+            {data && <Badge variant="secondary">{data.total}</Badge>}</div>
+          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><RefreshCw className="size-3" /> Atualização a cada 5 s</span>
+        </div>
+        <div className="mt-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 lg:w-auto" role="group" aria-label="Filtrar documentos">
+            {filters.map((item) => <Button key={item.id} size="sm" variant={filter === item.id ? "secondary" : "ghost"}
+              className={cn("shrink-0 text-[11px]", filter === item.id && "bg-slate-700/60 text-foreground")}
+              onClick={() => setFilter(item.id)}>{item.label}</Button>)}
+          </div>
+          <div className="relative w-full lg:w-72"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
+            <Input aria-label="Buscar documentos" className="pl-9" placeholder="Buscar por nome..." value={search}
+              onChange={(event) => setSearch(event.target.value)} /></div>
+        </div>
+        <div className="mt-5 grid gap-3">
+          {!data ? <Card><CardContent className="flex items-center gap-3 p-8 text-sm text-muted-foreground">
+            <LoaderCircle className="size-5 animate-spin" /> Consultando PostgreSQL e filas...
+          </CardContent></Card> :
+            documents.length ? documents.map((doc) => <DocumentCard key={doc.id} doc={doc}
+              canPublish={data.capabilities.canPublish}
+              canProcess={data.capabilities.automaticUpload}
+              busy={busy} onAction={(kind, document) => void documentAction(kind, document)} />) :
+              <Card><CardContent className="flex flex-col items-center py-12 text-center text-muted-foreground">
+                <ArrowDownToLine className="mb-3 size-6 opacity-60" />
+                <p className="text-sm">Nenhum documento encontrado.</p>
+                <p className="mt-1 text-xs">Experimente alterar a busca ou os filtros.</p>
+              </CardContent></Card>}
+        </div>
+      </section>
+      <footer className="mt-10 flex items-start gap-2 border-t border-border pt-6 text-[11px] leading-relaxed text-muted-foreground">
+        <ServerCog className="mt-0.5 size-4 shrink-0" />
+        Os valores representam estados reais do banco e das filas, não estimativas de tempo. Publicar um documento altera o acervo ativo do MCP.
+      </footer>
+    </main>
+  </div>;
+}
