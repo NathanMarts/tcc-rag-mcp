@@ -112,3 +112,21 @@ Documentação oficial:
 - https://ts.sdk.modelcontextprotocol.io/v2/serving/stdio
 
 **Limitação:** as ferramentas retornam dados e referências, não escrevem respostas de linguagem natural; quem decide como formular respostas é o agente cliente. Se a origem dos dados não responde à pergunta, o cliente não deve inventar resposta.
+
+## Demonstração manual — MCP Inspector (TCC-16)
+
+Com a compilação e testes aprovados no Windows/PowerShell, iniciar o Inspector a partir da raiz do repositório:
+
+```powershell
+$env:MCP_TOOLS_ENABLED = "true"
+$env:MCP_SEARCH_ENABLED = "false"
+npx @modelcontextprotocol/inspector node dist/mcp/main.js
+```
+
+- O Inspector inicia o **processo MCP filho por stdio**. Acessar a URL local indicada pelo próprio Inspector, conectar e escolher **Tools → List Tools**. Devem aparecer `search_documents` e `get_page`.
+- Escolher `get_page` e fornecer `{ "pageId": "UUID_DE_UMA_PAGINA_EXISTENTE" }`. O resultado contém texto original, número de página, extração e documento. Para consultar páginas de **seu banco de testes**, abrir em outro terminal `npx prisma studio`, conferir a tabela `Page` e copiar um `id`.
+- **Atenção:** os testes E2E limpam seus fixtures ao terminar. Se a tabela `Page` estiver vazia, não existe um UUID de página para usar. Importar e extrair um PDF público pelo fluxo da API local ou utilizar um fixture controlado no banco isolado antes da demonstração. Não inventar IDs.
+- `search_documents` requer uma `ProcessingRun` completamente indexada e configuração adicional `MCP_SEARCH_ENABLED=true`, além de chave OpenAI real. Não habilitar por padrão: uma consulta semântica real tem custo e não deve ser executada sem orçamento/controle.
+- Para desmontar o ambiente ao final da sessão: `Remove-Item Env:MCP_TOOLS_ENABLED -ErrorAction SilentlyContinue` e `Remove-Item Env:MCP_SEARCH_ENABLED -ErrorAction SilentlyContinue`.
+
+Os testes automatizados já cobrem `tools/list` e `tools/call` com cliente oficial e o processo real por stdio. O Inspector é a demonstração manual pendente de TCC-16. Referência oficial: https://modelcontextprotocol.io/docs/tools/inspector
