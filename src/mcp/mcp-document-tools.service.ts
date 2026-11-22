@@ -43,6 +43,16 @@ export class McpDocumentToolsService {
     private readonly retrieval: CorpusSearchService,
   ) {}
 
+  /**
+   * Inspect the searchable document inventory without calling OpenAI.
+   * Multiple plausible documents should prompt disambiguation; the inventory
+   * itself is not evidence that a particular voting result exists.
+   */
+  async listActiveDocuments() {
+    requireToolsEnabled();
+    return this.retrieval.listActiveDocuments();
+  }
+
   async searchDocuments(input: unknown) {
     requireToolsEnabled();
     // Query embedding may incur a paid OpenAI request.
