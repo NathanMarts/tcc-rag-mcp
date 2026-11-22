@@ -64,7 +64,6 @@ async function main(): Promise<void> {
       new Set(dataset.questions.flatMap((question) =>
         question.relevant.map((evidence) => evidence.documentFilename))),
     );
-    const knownFiles = new Map<string, string>();
     for (const file of filenames) {
       const candidates = inventory.documents.filter((doc) => doc.originalFilename === file);
       if (candidates.length !== 1) {
@@ -72,7 +71,6 @@ async function main(): Promise<void> {
           `Esperado exatamente um documento ativo "${file}", encontrado(s): ${candidates.length}.`,
         );
       }
-      knownFiles.set(file, candidates[0].documentId);
     }
     const activeDocuments = await prisma.document.findMany({
       // Capture every searchable document, including distractors not in the gold labels.
