@@ -212,7 +212,10 @@ async function main(): Promise<void> {
     await prisma.$connect();
     const identity = embeddingModelIdentity(provider.model);
     const model = await prisma.embeddingModel.findUnique({
-      where: { provider_modelName_dimensions_configHash: identity },
+      where: { provider_modelName_dimensions_configHash: {
+        provider: identity.provider, modelName: identity.modelName,
+        dimensions: identity.dimensions, configHash: identity.configHash,
+      } },
       select: { id: true },
     });
     if (!model) throw new Error("Modelo de embeddings V0 ausente no banco.");
