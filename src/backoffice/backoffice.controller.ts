@@ -55,9 +55,10 @@ export class BackofficeController {
     this.ensureEnabled();
     return this.backoffice.overview();
   }
+
   private parsePage(raw?: string): number {
     if (raw === undefined) return 1;
-    if (!/^[1-9]\\d*$/.test(raw)) throw new BadRequestException("page deve ser inteiro positivo.");
+    if (!/^[1-9]\d*$/.test(raw)) throw new BadRequestException("page deve ser inteiro positivo.");
     const page = Number(raw);
     if (!Number.isSafeInteger(page) || page > 10000) {
       throw new BadRequestException("page fora do intervalo permitido (1 a 10000).");
