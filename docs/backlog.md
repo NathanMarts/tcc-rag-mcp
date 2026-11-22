@@ -22,10 +22,10 @@
 - [x] TCC-31 — Geração assíncrona de embeddings: geração em lotes, integração HTTP/BullMQ/worker e E2E pgvector com provedor simulado validados (39 unitários, 10 integração, 1 E2E); CI verde em 21/11/2026. Proteções de custo, autenticação e concorrência entre gerações permanecem como melhorias futuras.
 
 ## Épico 4 — MCP
-- [ ] TCC-13 — MCP Server: SDK oficial v2 e transporte stdio implementados em processo Nest isolado; testes de protocolo e processo publicados, aguardando lint/build, CI e validação local.
-- [ ] TCC-14 — search_documents: ferramenta registrada no servidor MCP, reutilizando ranking e proveniência; testes tools/list e tools/call publicados, aguardando validação.
-- [ ] TCC-15 — get_page: ferramenta registrada no servidor MCP, retorna Page.content original; E2E stdio contra banco de testes publicado, aguardando validação.
-- [ ] TCC-16 — Teste com cliente/agente MCP: teste automatizado com cliente MCP oficial e transporte stdio publicado; falta validação e demonstração em host real.
+- [x] TCC-13 — MCP Server: SDK oficial TypeScript v2, transporte stdio e processo Nest isolado; build, protocolo e E2E reais aprovados na CI de 21/11/2026.
+- [x] TCC-14 — search_documents: tool MCP registrada com schema Zod, reutiliza busca e fontes verificadas; tools/list, tools/call e validação de argumentos aprovados com cliente SDK; consulta live paga permanece opcional.
+- [x] TCC-15 — get_page: tool MCP registrada, retorna Page.content original, identidade da extração e documento; E2E real stdio + PostgreSQL aprovado na CI.
+- [ ] TCC-16 — Teste com cliente/agente MCP: cliente oficial testado (tools/list e tools/call in-memory, get_page por stdio real); falta configurar host externo e demonstrar uso com agente.
 
 ## Épico 5 — Validação
 - [ ] TCC-17 — Corpus público de testes
