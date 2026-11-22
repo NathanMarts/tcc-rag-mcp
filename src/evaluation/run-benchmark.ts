@@ -130,11 +130,25 @@ async function main(): Promise<void> {
       throw new Error("OPENAI_API_KEY ausente. Nenhuma busca foi iniciada.");
     }
     const metrics: QuestionMetrics[] = [];
+    const rankedTraces: Array<Array<{
+      rank: number;
+      chunkId: string;
+      filename: string;
+      pages: number[];
+      score: number;
+    }>> = [];
     for (const [i, question] of dataset.questions.entries()) {
       const started = performance.now();
       const answer = await search.search(question.query, dataset.k);
       const scored = evaluateQuestion(question as EvaluationQuestion, answer.results, dataset.k);
       metrics.push(scored);
+      rankedTraces.push(answer.results.map((hit, index) => ({
+        rank: index + 1,
+        chunkId: hit.chunkId,
+        filename: hit.document.originalFilename,
+        pages: [...new Set(hit.sources.map((source) => source.pageNumber))],
+        score: hit.score,
+      })));
       console.log(
         `${String(i + 1).padStart(2, "0")}/${dataset.questions.length} ${question.id} | Recall@${dataset.k}=${scored.recallAtK.toFixed(3)} | RR=${scored.reciprocalRankAtK.toFixed(3)} | ${Math.round(performance.now() - started)}ms`,
       );
@@ -148,7 +162,11 @@ async function main(): Promise<void> {
       model: provider.model,
       activeProcessingRunIds: snapshot,
       summary,
-      perQuestion: metrics,
+      perQuestion: metrics.map((row, index) => ({
+        ...row,
+        query: dataset.questions[index].query,
+        rankedHits: rankedTraces[index],
+      })),
       limitations: [
         "Recall@K cobre âncoras de evidência anotadas, não todas as evidências possíveis.",
         "MRR@K usa a posição do primeiro chunk com evidência anotada.",
