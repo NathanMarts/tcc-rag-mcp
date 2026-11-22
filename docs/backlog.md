@@ -57,3 +57,7 @@
 - [ ] TCC-23 — Comparação de estratégias de chunking
 - [ ] TCC-24 — Comparação de modelos de embedding
 - [ ] TCC-25 — Estudos experimentais e escrita acadêmica
+
+## Épico 7 — Operação local e backoffice
+- [x] TCC-40 — Backoffice V0 local: interface em `/backoffice` com upload PDF, filtros, métricas, atualização a cada cinco segundos, estágios de extração/chunking/embeddings, contagens N/M, estados de fila e controles opcionais de publicação. Backend Nest em `src/backoffice/`, frontend estático `public/backoffice.html`; ativação explícita por `BACKOFFICE_ENABLED=true`, API em loopback, custo de embeddings sujeito às flags anteriores. Aguardando CI e validação manual no navegador antes de declarar integração da interface com dados locais aprovada.
+- [ ] TCC-41 — Evoluir o backoffice: detalhe de versões e páginas, revisão de extração (tabelas e capa sem texto), custos de embeddings, histórico, autenticação/CSRF e testes E2E da interface. Não expor o protótipo em rede sem essas proteções.
