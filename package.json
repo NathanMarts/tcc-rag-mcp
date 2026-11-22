@@ -23,7 +23,8 @@
     "eval:diagnose-q11": "node dist/evaluation/diagnose-q11.js",
     "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k",
     "corpus:download": "node scripts/download-ufrrj-corpus.mjs",
-    "corpus:inspect": "node dist/evaluation/inspect-real-corpus.js"
+    "corpus:inspect": "node dist/evaluation/inspect-real-corpus.js",
+    "corpus:status": "node dist/evaluation/inspect-pipeline-status.js"
   },
   "repository": {
     "type": "git",
