@@ -93,7 +93,7 @@ describe("BackofficeService", () => {
 });
 
 describe("BackofficeController", () => {
-  it("bloqueia painel e dados por padrão", () => {
+  it("bloqueia painel e dados por padrão", async () => {
     vi.stubEnv("BACKOFFICE_ENABLED", "false");
     const controller = new BackofficeController({ overview: vi.fn() } as never);
     expect(() => controller.overview()).toThrow("desabilitado");
