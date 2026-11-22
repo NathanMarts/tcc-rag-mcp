@@ -10,11 +10,12 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 - Fila BullMQ/Redis e worker para extração de texto por páginas e chunking rastreável.
 - Embeddings com `text-embedding-3-small`, via interface `EmbeddingProvider`.
 - PostgreSQL + pgvector, recuperação semântica e referências ao documento/página.
-- MCP Server com ferramentas de pesquisa e leitura; demonstração com fontes.
+- MCP Server com descoberta de documentos ativos, pesquisa global e leitura de páginas; demonstração com fontes.
 
 ## Publicação de versões documentais
 - [TCC-32 — Publicar uma versão ativa indexada por documento](docs/architecture/active-processing-run.md). A ativação é explícita (não ocorre automaticamente após o processamento) e está protegida por opção local.
 - [Busca global no acervo ativo, sem IDs no MCP (TCC-33/34)](docs/architecture/corpus-search.md); a busca REST por versão permanece disponível para experimentos.
+- [Descoberta de documentos ativos e desambiguação no agente](docs/architecture/mcp-tools.md). O Copilot recebe orientações em `.github/copilot-instructions.md`; a aderência precisa ser testada.
 
 ## Arquitetura e planejamento
 - [Visão geral](docs/architecture/overview.md)
@@ -45,7 +46,7 @@ Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações ex
 2. Inicie PostgreSQL/pgvector e Redis: `docker compose up -d`.
 3. Instale dependências e compile: `npm ci` e `npm run build`.
 4. API HTTP: `npm run start`. Worker: `npm run start:worker` (terminal separado).
-5. MCP local: `npm run start:mcp` com `MCP_TOOLS_ENABLED=true`; habilite `MCP_SEARCH_ENABLED=true` apenas para testes de busca com custo de API. A ferramenta `search_documents` recebe apenas `query` e `limit?` e pesquisa versões ativas publicadas.
+5. MCP local: `npm run start:mcp` com `MCP_TOOLS_ENABLED=true`; habilite `MCP_SEARCH_ENABLED=true` apenas para testes de busca com custo de API. `list_active_documents` descobre PDFs ativos sem cobrança; `search_documents` recebe apenas `query` e `limit?` e pesquisa as versões publicadas; `get_page` lê a fonte.
 6. [Demonstração com agente Copilot no VS Code](docs/mcp-agent-demo.md) usando a configuração portável [`.mcp.json`](.mcp.json) na raiz do projeto.
 
 A busca semântica exige `OPENAI_API_KEY` no `.env` e uma `ProcessingRun` completamente indexada.
