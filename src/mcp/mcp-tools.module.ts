@@ -5,7 +5,7 @@ import {
   EMBEDDING_PROVIDER,
   LazyOpenAIEmbeddingProvider,
 } from "../embeddings/embedding-provider.token.js";
-import { SemanticSearchService } from "../search/semantic-search.service.js";
+import { CorpusSearchService } from "../search/corpus-search.service.js";
 import { McpDocumentToolsService } from "./mcp-document-tools.service.js";
 
 /**
@@ -18,7 +18,7 @@ import { McpDocumentToolsService } from "./mcp-document-tools.service.js";
   providers: [
     { provide: EMBEDDING_PROVIDER, useClass: LazyOpenAIEmbeddingProvider },
     EmbeddingService,
-    SemanticSearchService,
+    CorpusSearchService,
     McpDocumentToolsService,
   ],
   exports: [McpDocumentToolsService],
