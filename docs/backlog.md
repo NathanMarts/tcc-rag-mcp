@@ -27,6 +27,14 @@
 - [x] TCC-15 — get_page: tool MCP registrada, retorna Page.content original, identidade da extração e documento; E2E real stdio + PostgreSQL aprovado na CI.
 - [x] TCC-16 — Teste com cliente/agente MCP: Inspector validou tools/list, get_page e search_documents com 12 embeddings reais em pgvector. GitHub Copilot (modo Agent no VS Code) executou search_documents e get_page via MCP em uma pergunta factual e produziu resposta correta com filename e página 2 do PDF sintético. Critério de integração com agente externo atendido; medir qualidade do ranking e evoluir chunking em tarefas posteriores.
 
+## Épico 4.5 — Consulta em linguagem natural sem IDs (prioridade imediata)
+**Decisão de escopo:** antes do backoffice, o usuário deve conseguir perguntar apenas em linguagem natural, sem informar `processingRunId` ou `pageId`. O agente usa o MCP e o backend escolhe as versões ativas e completamente indexadas do acervo; as referências técnicas ficam nos resultados, não nos argumentos exigidos do usuário.
+- [ ] TCC-32 — Gestão de versão ativa: ativação explícita de uma `ProcessingRun` por documento, somente quando READY e com embeddings completos no modelo configurado; impedir ativação de versão de outro documento e documentar comportamento de documento não indexado.
+- [ ] TCC-33 — Busca semântica global: pesquisa única em chunks de todas as versões ativas elegíveis, com ordenação global e `limit` global; preservar documento, página, offsets e validações de provenance multipágina. Não consultar versões antigas ou parcialmente indexadas.
+- [ ] TCC-34 — Simplificar `search_documents` no MCP: exigir apenas `query`, com `limit` opcional; não expor `processingRunId` na interface do agente. Manter `get_page({pageId})` para o próprio agente verificar evidências.
+- [ ] TCC-35 — Validação: testar com dois ou mais documentos indexados, versões antigas/ativas, documento sem indexação, resultados multipágina e uso real pelo Copilot com pergunta sem UUID.
+- [ ] TCC-36 — Backoffice administrativo mínimo **após** a consulta natural: upload de PDFs, ativação/desativação de versões e acompanhamento do processamento. Não faz parte do núcleo científico da recuperação.
+
 ## Épico 5 — Validação
 - [ ] TCC-17 — Corpus público de testes
 - [ ] TCC-18 — Perguntas e evidências esperadas
