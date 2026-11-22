@@ -46,7 +46,7 @@ async function validatePdf(bytes, expectedPages) {
 async function fetchPdf(sourceUrl) {
   checkUrl(sourceUrl);
   const response = await fetch(sourceUrl, {
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(25_000),
     redirect: "follow",
     headers: { "User-Agent": "TCC-UFRRJ-public-corpus/1.0 (research; official URLs)" },
   });
@@ -79,6 +79,7 @@ async function main() {
   await mkdir(DEST, { recursive: true });
   const names = new Set();
   const results = [];
+  const failures = [];
   for (const [index, doc] of manifest.documents.entries()) {
     if (!/^[a-z0-9][a-z0-9_-]*\.pdf$/i.test(doc.filename)
       || names.has(doc.filename)) {
@@ -87,6 +88,7 @@ async function main() {
     names.add(doc.filename);
     checkUrl(doc.sourceUrl);
     const file = join(DEST, doc.filename);
+    try {
     let bytes;
     let action = "baixado";
     try {
@@ -95,7 +97,16 @@ async function main() {
       bytes = await readFile(file);
       action = "já existente";
     } catch {
-      bytes = await fetchPdf(doc.sourceUrl);
+      try {
+        bytes = await fetchPdf(doc.sourceUrl);
+      } catch (error) {
+        const shouldRetry = error instanceof TypeError
+          || (error instanceof Error && error.name === "TimeoutError");
+        if (!shouldRetry) throw error;
+        console.warn(`[${index + 1}/${manifest.documents.length}] falha de rede em ${doc.filename}, tentando novamente...`);
+        await new Promise((done) => setTimeout(done, 1200));
+        bytes = await fetchPdf(doc.sourceUrl);
+      }
     }
     let pages;
     try {
@@ -123,15 +134,33 @@ async function main() {
       pages, sizeBytes: bytes.byteLength, sha256: sha256(bytes),
     });
     console.log(`[${index + 1}/${manifest.documents.length}] ${action}: ${doc.filename} (${pages} pág., ${bytes.byteLength} bytes)`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const cause = error instanceof Error && error.cause;
+      const errorCode = cause && typeof cause === "object" && "code" in cause
+        ? String(cause.code) : null;
+      const reason = errorCode ? `${message} (${errorCode})` : message;
+      failures.push({ id: doc.id, filename: doc.filename, sourceUrl: doc.sourceUrl, reason });
+      console.error(`[${index + 1}/${manifest.documents.length}] FALHOU: ${doc.filename} — ${reason}`);
+    }
   }
   await writeFile(RECEIPT, JSON.stringify({
     generatedAt: new Date().toISOString(),
     collection: manifest.collection,
     documents: results,
+    failed: failures,
   }, null, 2) + "\n");
   console.log(`\nCorpus local: ${DEST}`);
   console.log("Comprovante com SHA-256 e URLs originais: " + RECEIPT);
   console.log("Nenhuma chamada à API OpenAI foi realizada. PDFs NÃO foram indexados.");
+  console.log(`Documentos válidos: ${results.length}/${manifest.documents.length}.`);
+  if (failures.length > 0) {
+    console.error(`${failures.length} documento(s) falharam. Os arquivos já baixados foram preservados.`);
+    console.error("Execute npm run corpus:download para tentar apenas os que faltaram.");
+    console.error("Alternativa: baixe o PDF no navegador a partir do sourceUrl do manifesto e");
+    console.error("salve em storage/corpus-real/ com o filename correspondente; depois execute novamente.");
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error) => {
