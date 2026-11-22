@@ -87,7 +87,15 @@ A resposta HTTP inclui `id` e `processing.extractionRunId` quando o modo automá
 Invoke-RestMethod "http://127.0.0.1:3000/documents/<DOCUMENT_ID>/extractions/<EXTRACTION_RUN_ID>"
 ```
 
-A consulta de extração mostra páginas e status, mas não garante sozinha que o embedding terminou; use logs e endpoints de processamento antes da publicação manual.
+A consulta de extração mostra páginas e status, mas não garante sozinha que o embedding terminou. Para verificar o pipeline completo sem nova cobrança e sem repetir o upload, execute na raiz do projeto:
+
+```powershell
+git pull origin main
+npm run build
+npm run corpus:status -- 8e0ee3ab-ecf3-402a-a5fe-429cfef13829
+```
+
+Esse ID é a extração do primeiro PDF real cadastrada no laboratório em 22/11/2026; use o seu próprio `extractionRunId` para outros documentos. O comando usa Prisma para ler estado de extração, contagem de páginas, ProcessingRuns, quantidade de chunks, embeddings persistidos para o modelo V0 e publicação ativa. Não cria jobs nem chama a OpenAI. `indexed=true` junto de `published=false` significa que os vetores estão prontos, mas o documento real não foi incluído no acervo pesquisável — comportamento esperado com `AUTO_PUBLISH_DOCUMENTS=false`. Se não houver ProcessingRun, confira o worker e a fila de chunking antes de tentar novamente o upload.
 
 **Não repetir o POST sem necessidade:** cada upload cria um registro e pode gerar embeddings pagos novamente. Os outros quatro PDFs só devem ser processados depois da verificação desse piloto. Quando formos avaliar, isolar corpus real de atas sintéticas por versões ativas ou banco separado, e registrar os hashes e as versões do processamento.
 
