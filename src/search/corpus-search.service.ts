@@ -18,6 +18,7 @@ interface EligibleRun {
   title: string;
   originalFilename: string;
   sourceUrl: string | null;
+  pageCount?: number;
 }
 
 interface RankedChunk {
@@ -63,17 +64,18 @@ export class CorpusSearchService {
     private readonly embeddings: EmbeddingService,
   ) {}
 
-  async search(query: string, limit = 5): Promise<CorpusSearchResponse> {
-    if (typeof query !== "string" || !query.trim() || query.length > MAX_QUERY_CHARACTERS) {
-      throw new BadRequestException("A consulta deve ter entre 1 e 2000 caracteres.");
-    }
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_RESULTS) {
-      throw new BadRequestException("O limite deve ser um inteiro entre 1 e 20.");
-    }
+
+  /**
+   * Active, fully indexed versions only. This is shared by semantic search and
+   * the free metadata discovery tool, so their corpus boundaries cannot diverge.
+   */
+  private async resolveActiveCorpus(): Promise<{
+    modelId: string;
+    active: EligibleRun[];
+  } | null> {
     if (this.embeddings.model.dimensions !== V0_VECTOR_DIMENSIONS) {
       throw new BadRequestException("A busca V0 exige embeddings de 1536 dimensões.");
     }
-
     const modelIdentity = embeddingModelIdentity(this.embeddings.model);
     const model = await this.prisma.embeddingModel.findUnique({
       where: {
@@ -86,17 +88,16 @@ export class CorpusSearchService {
       },
       select: { id: true },
     });
-    if (!model) return { query, searchedDocuments: 0, results: [] };
+    if (!model) return null;
 
-    // Read the active publication set before the paid query embedding. A version
-    // is searchable only when every chunk has an embedding for this exact model.
-    // The selected processing IDs stay fixed for this search, even if a document
-    // is republished concurrently. Empty/partial/foreign versions are excluded.
+    // Resolve the selected versions before embedding the question. Incomplete
+    // or incompatible indexes never enter the visible corpus.
     const active = await this.prisma.$queryRaw<EligibleRun[]>`
       SELECT d.id::text AS "documentId",
              d.title,
              d.original_filename AS "originalFilename",
              d.source_url AS "sourceUrl",
+             (SELECT COUNT(*)::integer FROM pages AS p WHERE p.extraction_run_id = er.id) AS "pageCount",
              pr.id::text AS "processingRunId",
              er.id::text AS "extractionRunId"
       FROM documents AS d
@@ -120,7 +121,40 @@ export class CorpusSearchService {
         )
       ORDER BY d.id
     `;
+    return { modelId: model.id, active };
+  }
 
+  /**
+   * Free, bounded metadata inventory for agent-side disambiguation.
+   * These titles are candidates, not proof that their pages answer a question.
+   */
+  async listActiveDocuments() {
+    const corpus = await this.resolveActiveCorpus();
+    const all = corpus?.active ?? [];
+    const MAX_LISTED_DOCUMENTS = 100;
+    return {
+      total: all.length,
+      truncated: all.length > MAX_LISTED_DOCUMENTS,
+      documents: all.slice(0, MAX_LISTED_DOCUMENTS).map((document) => ({
+        documentId: document.documentId,
+        title: document.title,
+        originalFilename: document.originalFilename,
+        sourceUrl: document.sourceUrl,
+        pageCount: document.pageCount,
+      })),
+    };
+  }
+
+  async search(query: string, limit = 5): Promise<CorpusSearchResponse> {
+    if (typeof query !== "string" || !query.trim() || query.length > MAX_QUERY_CHARACTERS) {
+      throw new BadRequestException("A consulta deve ter entre 1 e 2000 caracteres.");
+    }
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_RESULTS) {
+      throw new BadRequestException("O limite deve ser um inteiro entre 1 e 20.");
+    }
+    const corpus = await this.resolveActiveCorpus();
+    if (!corpus) return { query, searchedDocuments: 0, results: [] };
+    const { active, modelId } = corpus;
     if (active.length === 0) return { query, searchedDocuments: 0, results: [] };
 
     const vector = await this.embeddings.embedQuery(query);
@@ -143,7 +177,7 @@ export class CorpusSearchService {
              (ce.embedding <=> ${literal}::vector(1536))::double precision AS distance
       FROM chunk_embeddings AS ce
       JOIN chunks AS c ON c.id = ce.chunk_id
-      WHERE ce.embedding_model_id = ${model.id}::uuid
+      WHERE ce.embedding_model_id = ${modelId}::uuid
         AND c.processing_run_id = ANY(string_to_array(${selectedRunIds}, ',')::uuid[])
         AND (ce.embedding <=> ${literal}::vector(1536)) IS NOT NULL
       ORDER BY (ce.embedding <=> ${literal}::vector(1536)), c.id
