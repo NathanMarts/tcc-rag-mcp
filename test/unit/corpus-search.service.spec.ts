@@ -67,6 +67,35 @@ describe("CorpusSearchService — busca global por versões ativas", () => {
     expect(prisma.chunkSpan.findMany).toHaveBeenCalledOnce();
   });
 
+  it("descobre versões ativas elegíveis sem embedding nem ranking de chunks", async () => {
+    const { search, prisma, embedQuery, active } = fixture();
+    const response = await search.listActiveDocuments();
+    expect(response).toEqual({
+      total: 2,
+      truncated: false,
+      documents: active.map((doc) => ({
+        documentId: doc.documentId,
+        title: doc.title,
+        originalFilename: doc.originalFilename,
+        sourceUrl: doc.sourceUrl,
+        pageCount: undefined,
+      })),
+    });
+    expect(embedQuery).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.chunkSpan.findMany).not.toHaveBeenCalled();
+  });
+
+  it("lista vazia não faz consultas pagas quando modelo não está indexado", async () => {
+    const { search, prisma, embedQuery } = fixture();
+    prisma.embeddingModel.findUnique.mockResolvedValueOnce(null);
+    expect(await search.listActiveDocuments()).toEqual({
+      total: 0, truncated: false, documents: [],
+    });
+    expect(embedQuery).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it("não cobra embedding quando não há versões ativas elegíveis", async () => {
     const { search, prisma, embedQuery } = fixture();
     prisma.$queryRaw.mockReset().mockResolvedValueOnce([]);
