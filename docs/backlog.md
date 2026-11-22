@@ -32,7 +32,7 @@
 - [ ] TCC-32 — Gestão de versão ativa: ativação explícita de uma `ProcessingRun` por documento, somente quando READY e com embeddings completos no modelo configurado; impedir ativação de versão de outro documento e documentar comportamento de documento não indexado.
 - [ ] TCC-33 — Busca semântica global: pesquisa única em chunks de todas as versões ativas elegíveis, com ordenação global e `limit` global; preservar documento, página, offsets e validações de provenance multipágina. Não consultar versões antigas ou parcialmente indexadas.
 - [ ] TCC-34 — Simplificar `search_documents` no MCP: exigir apenas `query`, com `limit` opcional; não expor `processingRunId` na interface do agente. Manter `get_page({pageId})` para o próprio agente verificar evidências.
-- [ ] TCC-35 — Validação: testar com dois ou mais documentos indexados, versões antigas/ativas, documento sem indexação, resultados multipágina e uso real pelo Copilot com pergunta sem UUID.
+- [ ] TCC-35 — Validação: testar com dois ou mais documentos indexados, versões antigas/ativas, documento sem indexação, resultados multipágina e uso real pelo Copilot com pergunta sem UUID. Incluir cenários de pergunta clara, ambígua, incompleta e sem evidência; observar se o agente externo pesquisa, pede esclarecimento contextual quando necessário ou reconhece a ausência de fontes. A política de diálogo pertence ao agente, não ao backend MCP.
 - [ ] TCC-36 — Backoffice administrativo mínimo **após** a consulta natural: upload de PDFs, ativação/desativação de versões e acompanhamento do processamento. Não faz parte do núcleo científico da recuperação.
 
 ## Épico 5 — Validação
