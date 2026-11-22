@@ -1,0 +1,67 @@
+# Avaliação quantitativa da recuperação semântica — V0
+
+## Perguntas de pesquisa
+
+Quão bem o mecanismo de busca semântica recupera **evidências verificáveis** do acervo documental? Esta avaliação mede **recuperação**, não a correção de respostas do Copilot, capacidade de esclarecimento ou veracidade da fonte.
+
+## Dados e escopo
+
+O arquivo [`benchmark-v0.json`](benchmark-v0.json) contém 12 perguntas e 14 evidências de referência para as atas fictícias 08, 09 e 10/2026 (3 PDFs, 3 páginas cada). Existem perguntas com uma e duas evidências, algumas cruzando PDFs; a ata 07 pode continuar ativa como documento distrator, mas não possui anotações positivas neste conjunto.
+
+Cada evidência de referência é identificada por:
+- nome original exato do PDF;
+- número da página original;
+- pequeno texto-âncora que deve aparecer **literalmente** naquela página (após normalizar espaços e caixa).
+
+Os rótulos são uma **proposta inicial de gabarito** baseada nos PDFs sintéticos do laboratório; o comando de preflight verifica sua presença no banco de dados real, sem gastar tokens. Não afirmar que a referência está validada antes de rodar essa verificação. Um conjunto maior e revisão humana independente são necessários para conclusões científicas mais fortes. O arquivo de benchmark não deve ser indexado no RAG.
+
+## Métricas
+
+- **Recall@5 de evidências, por pergunta:** proporção das evidências anotadas recuperadas entre os cinco primeiros chunks. Um chunk só cobre uma evidência quando o mesmo PDF e a mesma página possuem o texto-âncora **no trecho efetivamente citado por ele** (`sources[].excerpt`). Se um chunk cobre duas evidências, ambas contam; se dois chunks repetem a mesma evidência, ela conta apenas uma vez.
+- **Macro Recall@5:** média dos recalls individuais, atribuindo o mesmo peso a cada pergunta.
+- **Micro Recall@5:** número total de evidências anotadas cobertas / total de evidências anotadas.
+- **MRR@5:** média do recíproco da posição do **primeiro** chunk com ao menos uma evidência de referência. Sem resultados relevantes nas cinco primeiras posições, RR=0. Não confundir MRR com completude da resposta.
+- **Hit Rate@5:** porcentagem de perguntas com pelo menos um chunk que cobre uma evidência anotada.
+
+O algoritmo é implementado em [`src/evaluation/retrieval-metrics.ts`](../src/evaluation/retrieval-metrics.ts), com testes unitários de ranking, múltiplas evidências, deduplicação e agregação.
+
+**Cuidados metodológicos:** este é um recall de **evidências de referência anotadas**, não recall de todos os chunks ou de todo o corpus. Consultas sem evidência conhecida devem ser avaliadas separadamente (precisão de abstenção, comportamento do agente). Uma âncora dividida entre dois chunks pode ser considerada ausente nesta medida estrita, mesmo que o agente consiga inferi-la combinando os dois; documentar esses casos. Os dados são sintéticos e o escopo pequeno, sem validade de generalização para PDFs reais da UFRRJ.
+
+## Executar localmente
+
+**Pré-requisitos:** Node.js e dependências instalados, projeto compilado, PostgreSQL do ambiente de desenvolvimento funcionando, ao menos as atas 08–10 totalmente indexadas e **com versões ativas publicadas**, modelo V0 `text-embedding-3-small`.
+
+Na raiz do repositório:
+
+```powershell
+git pull origin main
+npm run build
+npm run eval:preflight
+```
+
+O preflight é **gratuito**: verifica que o índice existe, que há exatamente um documento ativo por nome de arquivo esperado, que suas páginas estão acessíveis e que cada texto-âncora do gabarito realmente está na página original. Se um trecho não for encontrado, o comando falha e informa a pergunta; **não rode a medição paga até corrigir as anotações**.
+
+Depois de validar o preflight, com `OPENAI_API_KEY` no `.env`, execute conscientemente:
+
+```powershell
+npm run eval:run
+```
+
+Este comando chama a API OpenAI para gerar **um embedding por pergunta**, podendo consumir créditos, e faz a busca global real no PostgreSQL/pgvector com `limit=5`. Não requer API Nest, worker ou Copilot abertos; apenas o PostgreSQL e a chave. Se qualquer pergunta falhar, o script retorna erro — **não inventa métricas**.
+
+O relatório JSON é salvo em `.test-results/retrieval-benchmark.json` (não versionado), contendo versão e SHA-256 do conjunto de perguntas, identificadores das versões ativas, data, modelo, métricas globais e resultados por pergunta. Para reprodutibilidade, registre também commit do código, configurações de chunking/embedding e ambiente de execução. Os resultados reais não são preenchidos antecipadamente.
+
+## Procedimento para evolução
+
+1. **Congele** o conjunto de documentos, versão de processamento e rótulos antes de comparar algoritmos.
+2. Registre Recall@5 e MRR@5 na linha de base atual.
+3. Analise casos de falha por pergunta e mantenha separada a avaliação de respostas textuais/citações do agente.
+4. Amplie o conjunto com mais perguntas, documentos públicos reais e revisão independente, evitando usar os mesmos dados exclusivamente para ajustar e avaliar o sistema.
+5. Use um conjunto de desenvolvimento separado do conjunto final de teste para prevenir superajuste por experimentação.
+
+## Critérios de aceitação desta etapa
+
+- Métricas são calculadas por código testado, sem LLM avaliador.
+- Todos os rótulos passam na validação contra páginas originais.
+- Resultados refletem uma execução paga controlada e reprodutível do pipeline de recuperação.
+- Relatório separa evidências recuperadas de evidências faltantes, e não atribui os resultados à geração da resposta do agente.
