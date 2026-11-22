@@ -6,7 +6,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service.js";
-import { SemanticSearchService } from "../search/semantic-search.service.js";
+import { CorpusSearchService } from "../search/corpus-search.service.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -21,7 +21,6 @@ function requireToolsEnabled(): void {
 }
 
 export interface SearchDocumentsInput {
-  processingRunId: string;
   query: string;
   limit?: number;
 }
@@ -41,7 +40,7 @@ export interface GetPageInput {
 export class McpDocumentToolsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly retrieval: SemanticSearchService,
+    private readonly retrieval: CorpusSearchService,
   ) {}
 
   async searchDocuments(input: unknown) {
@@ -50,22 +49,17 @@ export class McpDocumentToolsService {
     if (process.env.MCP_SEARCH_ENABLED !== "true") {
       throw new ServiceUnavailableException("Busca MCP desabilitada neste ambiente.");
     }
-    if (!isRecord(input) || typeof input.processingRunId !== "string"
-      || !UUID.test(input.processingRunId)) {
-      throw new BadRequestException("processingRunId precisa ser um UUID válido.");
-    }
-    if (typeof input.query !== "string" || !input.query.trim()) {
+    if (!isRecord(input) || typeof input.query !== "string" || !input.query.trim()
+      || input.query.length > 2000) {
       throw new BadRequestException("query precisa conter uma pergunta não vazia.");
     }
     if (input.limit !== undefined && (typeof input.limit !== "number"
       || !Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 20)) {
       throw new BadRequestException("limit deve ser um inteiro entre 1 e 20.");
     }
-    const processingRunId = input.processingRunId;
     const query = input.query;
     const limit = input.limit === undefined ? 5 : input.limit as number;
-    const results = await this.retrieval.search(processingRunId, query, limit);
-    return { processingRunId, query, results };
+    return this.retrieval.search(query, limit);
   }
 
   async getPage(input: unknown) {
