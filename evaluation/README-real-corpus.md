@@ -1,6 +1,6 @@
 # Corpus público real da UFRRJ — piloto TCC-17
 
-Este piloto **não usa as atas fictícias** do benchmark V0. Selecionamos cinco PDFs públicos, obtidos de páginas oficiais da UFRRJ em 22/11/2026, com assuntos inter-relacionados e tamanhos distintos: matrícula, normas de graduação, alteração de regra acadêmica, auxílio estudantil e biblioteca.
+Este piloto **não usa as atas fictícias** do benchmark V0. Selecionamos cinco PDFs públicos, obtidos de páginas oficiais da UFRRJ em 22/11/2026, com assuntos inter-relacionados e tamanhos distintos: matrícula, normas de graduação, alteração de regra acadêmica, cronograma de auxílio estudantil e biblioteca.
 
 A lista versionada de títulos, URLs, páginas-fonte e quantidade esperada de páginas (quando conhecida) está em [`corpus-ufrrj-manifest.json`](corpus-ufrrj-manifest.json).
 
@@ -9,7 +9,7 @@ A lista versionada de títulos, URLs, páginas-fonte e quantidade esperada de p�
 | `ufrrj_matriculas_2026_2.pdf` | Calendário de Matrículas 2026.2, retificado | Prazos, data de abertura/encerramento, diferentes etapas |
 | `ufrrj_regulamento_graduacao_2023.pdf` | Regulamento da Graduação aprovado pela Deliberação nº 117/2023 | Recuperação em PDF longo, matrículas, requisitos acadêmicos |
 | `ufrrj_deliberacao_522_2025.pdf` | Deliberação nº 522/2025 sobre reintegração | Conflito/alteração normativa, relação com regulamentação anterior |
-| `ufrrj_edital_auxilios_01_2026.pdf` | Edital nº 01/2026 COMAE/PROAES, novos bolsistas | Elegibilidade e regras de auxílio; leitura de condições |
+| `ufrrj_cronograma_auxilios_2026.pdf` | Cronograma atualizado de inscrições do Edital nº 01/2026 COMAE/PROAES | Prazos, prorrogações e extração de tabela; **não é o edital completo** |
 | `ufrrj_guia_biblioteca_central.pdf` | Guia do Usuário da Biblioteca Central | Serviços, empréstimo, renovação, regras de uso |
 
 ## Baixar os arquivos (sem custo OpenAI)
@@ -31,20 +31,13 @@ O script usa HTTPS diretamente nos domínios oficiais `*.ufrrj.br`, baixa os arq
 
 A execução é repetível: arquivos já existentes e válidos não são baixados novamente. Para baixar versões atualizadas, execute `npm run corpus:download -- --force` e preserve os checksums da versão anterior antes disso.
 
-### Falha de rede em apenas um PDF
+### Substituição de arquivo inacessível
 
-O downloader não para no primeiro erro de rede: tenta novamente uma vez, registra a falha no comprovante e **continua baixando os próximos documentos**. Os PDFs válidos já presentes em `storage/corpus-real` são reutilizados nas execuções seguintes.
+Em 22/11/2026, os três primeiros PDFs foram baixados pelo usuário. O quarto arquivo originalmente proposto — texto integral do `Edital nº 01/2026`, hospedado em `portalsba.ufrrj.br` — não abriu nem no navegador. A própria universidade [informou em 16/11/2026](https://portal.ufrrj.br/rascunho-automatico-57/) que, por problemas técnicos, o site DIMAE não estava acessível fora do campus de Seropédica.
 
-Caso o host `portalsba.ufrrj.br` retorne `fetch failed` (observado no quarto arquivo durante o download local em 22/11/2026), execute outra vez:
+**Substituição explícita:** para manter um corpus de cinco documentos recuperáveis, o manifesto passou a apontar para o [cronograma atualizado de inscrição dos auxílios 2026](https://portal.ufrrj.br/wp-content/uploads/2026/04/cronograma-de-inscricao-auxilios-2026-atualizado.pdf), hospedado em `portal.ufrrj.br`, com **1 página**. É um documento complementar do mesmo processo seletivo, mas **não substitui juridicamente o edital integral** e não deve ser usado para perguntas sobre critérios de elegibilidade que não constem do cronograma.
 
-```powershell
-git pull origin main
-npm run corpus:download
-```
-
-Se o quarto documento continuar indisponível, abra a [página oficial do edital de auxílios 2026](https://portal.ufrrj.br/proaes-divulga-edital-2026-para-concessao-dos-auxilios-financeiros-e-nao-financeiro-a-alimentacao/) no navegador, use o link do edital e salve o PDF manualmente com o nome `ufrrj_edital_auxilios_01_2026.pdf` dentro de `storage/corpus-real`. Rode o mesmo comando novamente para validar a estrutura, páginas, integridade e SHA-256 do PDF manual. Se também falhar no navegador, mantenha o documento como pendente; não utilize qualquer arquivo sem procedência confirmada.
-
-O comando grava `download-receipt.json` mesmo quando algum download falha, com arrays `documents` (itens validados) e `failed` (pendências com descrição e URL). O status de saída será diferente de zero enquanto houver pendências. Não marcar o corpus como completo nem realizar a comparação entre cinco PDFs antes da conferência do recibo.
+Os PDFs válidos existentes em `storage/corpus-real` continuam sendo reutilizados. Depois de `git pull origin main`, execute `npm run corpus:download` novamente. O script tentará baixar os itens 4 e 5 com os novos URLs e gravará um recibo com hashes SHA-256. Se o novo PDF também não abrir, reporte o erro — não declare o conjunto completo ou reutilize dados do arquivo antigo.
 
 **Importante:** só a disponibilidade pública não significa licença de redistribuição. Não fazer commit dos PDFs no repositório; versionar URLs, metadados e hashes. O downloader não faz upload, **não altera o índice, não publica versões, não chama a OpenAI e não cria gabaritos automaticamente**. Se houver erro de rede no Windows, use o link oficial no manifesto para baixar manualmente e salve na pasta com o nome correspondente.
 
