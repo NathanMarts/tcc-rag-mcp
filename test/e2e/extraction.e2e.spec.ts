@@ -217,6 +217,14 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
       .expect(200);
     const hits = searchResponse.body as Array<{
       chunkId: string; chunkIndex: number; content: string; score: number;
+      document: {
+        id: string; title: string; originalFilename: string; sourceUrl: string | null;
+      };
+      sources: Array<{
+        pageId: string; pageNumber: number; extractionRunId: string;
+        pageStartOffset: number; pageEndOffset: number;
+        chunkStartOffset: number; chunkEndOffset: number; excerpt: string;
+      }>;
     }>;
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.length).toBeLessThanOrEqual(3);
@@ -224,6 +232,27 @@ describe("E2E: HTTP → BullMQ → Worker → Page", () => {
     expect(hits.every((hit) => processing!.chunks.some((chunk) => chunk.content === hit.content)))
       .toBe(true);
     expect(fakeQuery).toHaveBeenCalledWith("Primeira pagina de teste");
+
+    // Every result carries verifiable references to the PDF's original pages.
+    for (const hit of hits) {
+      expect(hit.document).toEqual({
+        id: documentId,
+        title: expect.any(String),
+        originalFilename: "teste-e2e.pdf",
+        sourceUrl: null,
+      });
+      expect(hit.sources.length).toBeGreaterThan(0);
+      expect(hit.sources.map((source) => source.excerpt).join("")).toBe(hit.content);
+      for (const source of hit.sources) {
+        expect(source.extractionRunId).toBe(runId);
+        expect(source.pageNumber).toBeGreaterThanOrEqual(1);
+        const original = pageContents.get(source.pageNumber)!;
+        expect(source.excerpt)
+          .toBe(original.slice(source.pageStartOffset, source.pageEndOffset));
+        expect(source.excerpt)
+          .toBe(hit.content.slice(source.chunkStartOffset, source.chunkEndOffset));
+      }
+    }
 
     // Disabling search must reject requests before calling the paid provider.
     const searchCount = fakeQuery.mock.calls.length;
