@@ -7,7 +7,7 @@ import { extname, resolve } from "node:path";
 import { BackofficeService } from "./backoffice.service.js";
 
 const FRONTEND_ROOT = resolve(process.cwd(), "apps/backoffice/dist");
-const VALID_ASSET = /^[A-Za-z0-9_-]+\.(?:js|css|svg)$/;
+const VALID_ASSET = /^[A-Za-z0-9_-]+\.(?:js|css|svg|png)$/;
 
 @Controller("backoffice")
 export class BackofficeController {
@@ -45,7 +45,8 @@ export class BackofficeController {
     const bytes = await readFile(resolve(FRONTEND_ROOT, "assets", filename));
     const ext = extname(filename);
     const mime = ext === ".js" ? "text/javascript; charset=utf-8" :
-      ext === ".css" ? "text/css; charset=utf-8" : "image/svg+xml";
+      ext === ".css" ? "text/css; charset=utf-8" :
+      ext === ".png" ? "image/png" : "image/svg+xml";
     return new StreamableFile(bytes, { type: mime });
   }
 
