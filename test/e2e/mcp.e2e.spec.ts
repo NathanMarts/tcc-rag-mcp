@@ -70,11 +70,26 @@ describe("MCP stdio: client → tools/list → tools/call → database", () => {
     }
   }, 30_000);
 
-  it("descobre as duas ferramentas e lê uma página real sem chamar a OpenAI", async () => {
+  it("descobre as três ferramentas e lê uma página real sem chamar a OpenAI", async () => {
     const listed = await client.listTools();
     expect(listed.tools.map((tool) => tool.name).sort()).toEqual([
-      "get_page", "search_documents",
+      "get_page", "list_active_documents", "search_documents",
     ]);
+    const inventory = await client.callTool({
+      name: "list_active_documents", arguments: {},
+    });
+    expect(inventory.isError).not.toBe(true);
+    const inventoryContent = inventory.content[0];
+    if (inventoryContent.type !== "text") throw new Error("Esperada listagem textual MCP.");
+    const inventoryData = JSON.parse(inventoryContent.text) as {
+      total: number; documents: Array<{ documentId: string }>;
+    };
+    // This test PDF has pages but no published embedding version, so it must
+    // never be exposed as a searchable document.
+    expect(inventoryData.documents).not.toContainEqual(
+      expect.objectContaining({ documentId }),
+    );
+
     const response = await client.callTool({
       name: "get_page", arguments: { pageId },
     });
