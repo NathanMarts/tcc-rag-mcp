@@ -2,6 +2,27 @@
 
 **Primeira linha de base medida em 22/11/2026:** [Recall@5, MRR@5 e análise de falha da Q11](baseline-v0-2026-11-22.md). Os resultados foram medidos usando o conjunto sintético e quatro documentos ativos; não são uma avaliação do Copilot nem de documentos reais.
 
+## Avaliação do corpus público real (em preparação)
+
+O benchmark das atas fictícias continua em `benchmark-v0.json`. O novo conjunto
+[`benchmark-real-v1.json`](benchmark-real-v1.json) possui 26 perguntas candidatas,
+28 evidências e controle de identidade dos cinco PDFs (70 páginas / 521 chunks).
+Ele **não substitui** nem mescla resultados do conjunto sintético.
+
+O avaliador isolado consulta as cinco versões indexadas V0, **mesmo sem publicação
+no MCP**, usando IDs, hashes, modelo e contagens verificáveis no banco local.
+A verificação de âncoras não usa OpenAI:
+
+```powershell
+npm run build
+npm run eval:real:preflight
+```
+
+Veja [instruções e limitações de revisão](README-real-benchmark.md).
+O comando `npm run eval:real:run` é pago e fica bloqueado enquanto o gabarito
+não tiver sido revisado (`reviewStatus: "reviewed"`). Nenhuma métrica real
+foi obtida antecipadamente.
+
 ## Perguntas de pesquisa
 
 Quão bem o mecanismo de busca semântica recupera **evidências verificáveis** do acervo documental? Esta avaliação mede **recuperação**, não a correção de respostas do Copilot, capacidade de esclarecimento ou veracidade da fonte.
