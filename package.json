@@ -12,6 +12,7 @@
     "start:dev": "npm run build && npm run start",
     "prisma:validate": "prisma validate",
     "start:worker": "node dist/worker.js",
+    "start:mcp": "node dist/mcp/main.js",
     "lint": "eslint .",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
