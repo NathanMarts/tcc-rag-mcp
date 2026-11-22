@@ -5,6 +5,7 @@ import type { Job } from "bullmq";
 import { PrismaService } from "../database/prisma.service.js";
 import { DOCUMENT_EXTRACTION_QUEUE } from "../queue/queue.module.js";
 import { PdfTextExtractor } from "./pdf-text-extractor.js";
+import { ChunkingQueueService } from "../chunking/chunking-queue.service.js";
 import type { ExtractDocumentJob } from "./extraction.service.js";
 
 @Processor(DOCUMENT_EXTRACTION_QUEUE, { concurrency: 1 })
@@ -15,6 +16,7 @@ export class ExtractionProcessor extends WorkerHost {
   constructor(
     private readonly prisma: PrismaService,
     private readonly extractor: PdfTextExtractor,
+    private readonly chunkingQueue: ChunkingQueueService,
   ) {
     super();
   }
@@ -37,7 +39,13 @@ export class ExtractionProcessor extends WorkerHost {
       include: { document: { select: { storageKey: true } } },
     });
     if (!run) throw new Error(`ExtractionRun ${extractionRunId} inexistente`);
-    if (run.status === "READY") return { extractionRunId, status: "READY", alreadyCompleted: true };
+    const automatic = run.options !== null && typeof run.options === "object"
+      && !Array.isArray(run.options) && "automaticPipeline" in run.options
+      && run.options.automaticPipeline === true;
+    if (run.status === "READY") {
+      if (automatic) await this.chunkingQueue.enqueueAutomatic(extractionRunId);
+      return { extractionRunId, status: "READY", alreadyCompleted: true };
+    }
 
     await this.prisma.extractionRun.update({
       where: { id: extractionRunId },
@@ -63,7 +71,6 @@ export class ExtractionProcessor extends WorkerHost {
         });
       });
       this.logger.log(`Extração ${extractionRunId} concluída: ${pages.length} páginas`);
-      return { extractionRunId, status: "READY", pageCount: pages.length };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await this.prisma.extractionRun.update({
@@ -72,5 +79,9 @@ export class ExtractionProcessor extends WorkerHost {
       });
       throw error;
     }
+    // Keep the extraction READY if the downstream queue fails; BullMQ retries
+    // can safely resume the automatic flow using the persisted run.
+    if (automatic) await this.chunkingQueue.enqueueAutomatic(extractionRunId);
+    return { extractionRunId, status: "READY", automaticPipeline: automatic };
   }
 }
