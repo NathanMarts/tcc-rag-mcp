@@ -61,6 +61,36 @@ A inspeção não cadastra documentos no banco nem ativa versões. Só depois da
 
 **Inspeção efetiva realizada em 22/11/2026:** [5 PDFs, 70 páginas, 69 com camada textual, um alerta na página 1 do Regulamento](real-corpus-inspection-2026-11-22.md). O alerta não comprova perda de conteúdo relevante até a conferência visual. Revise também a estrutura das tabelas antes da avaliação acadêmica.
 
+## Primeiro processamento controlado (apenas 1 PDF)
+
+Para validar o pipeline completo com dados reais sem enviar logo as 61 páginas do Regulamento, usar primeiro o PDF pequeno `ufrrj_deliberacao_522_2025.pdf` (**3 páginas**). O `corpus:inspect` não consumiu embeddings; esta etapa **consumirá API OpenAI**.
+
+No `.env` local:
+
+```dotenv
+AUTO_PIPELINE_ON_UPLOAD=true
+EMBEDDING_JOBS_ENABLED=true
+AUTO_PUBLISH_DOCUMENTS=false
+```
+
+Manter `OPENAI_API_KEY` configurada, reiniciar API e worker em terminais separados depois de `npm run build` e garantir que Postgres/Redis estejam ativos. Com `AUTO_PUBLISH_DOCUMENTS=false`, a nova versão não entra automaticamente no conjunto ativo de busca, evitando misturar dados reais ao benchmark sintético. **Essa flag não impede geração/cobrança de embeddings**, apenas evita publicação.
+
+Em um terceiro terminal PowerShell, na raiz do projeto, executar **uma vez**:
+
+```powershell
+curl.exe -f -F "file=@storage/corpus-real/ufrrj_deliberacao_522_2025.pdf;type=application/pdf" "http://127.0.0.1:3000/documents"
+```
+
+A resposta HTTP inclui `id` e `processing.extractionRunId` quando o modo automático está habilitado. O worker completa extração, chunking e embeddings assincronamente. Verificar logs do worker e consultar:
+
+```powershell
+Invoke-RestMethod "http://127.0.0.1:3000/documents/<DOCUMENT_ID>/extractions/<EXTRACTION_RUN_ID>"
+```
+
+A consulta de extração mostra páginas e status, mas não garante sozinha que o embedding terminou; use logs e endpoints de processamento antes da publicação manual.
+
+**Não repetir o POST sem necessidade:** cada upload cria um registro e pode gerar embeddings pagos novamente. Os outros quatro PDFs só devem ser processados depois da verificação desse piloto. Quando formos avaliar, isolar corpus real de atas sintéticas por versões ativas ou banco separado, e registrar os hashes e as versões do processamento.
+
 ## Ingestão no RAG (outra etapa, com custo)
 
 Após baixar e verificar os cinco arquivos, é possível fazer upload pelo endpoint local `POST /documents` com o campo multipart `file`. No modo `AUTO_PIPELINE_ON_UPLOAD=true`, com `EMBEDDING_JOBS_ENABLED=true` e `AUTO_PUBLISH_DOCUMENTS=true`, o sistema extrai, gera chunks e embeddings e publica os documentos. **Essa etapa pode consumir créditos pagos**. Portanto, não ativá-la automaticamente pelo downloader.
