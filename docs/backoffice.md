@@ -32,7 +32,7 @@ Abra: **http://127.0.0.1:3000/backoffice**
 
 O usuário validou manualmente upload, filtros, atualização e acompanhamento de documentos no navegador local. Em seguida foram implementadas as melhorias TCC-42 (separação de estados) e TCC-43 (inspeção de documentos). Estas melhorias novas exigem nova validação local após atualizar e compilar o código.
 
-A identidade visual da interface React agora utiliza **grafite escuro, prata e laranja**. O laranja distingue ações, links e progresso; neutros prateados dão contraste aos textos e cartões. Estados de erro permanecem vermelhos por clareza.
+A identidade visual da interface React agora utiliza **grafite noturno, prata névoa e laranja incandescente** na proporção visual de referência **60/30/10** (não um percentual obrigatório de pixels). Cores-base: grafite `#12151B`, prata `#DCE0E7` e laranja `#FF5A1F`. A referência aprovada usa áreas planas de prata nos indicadores, no painel de ingestão e nos documentos, com letras escuras sobre a prata, sidebar/fundo em grafite e CTA/etapas em laranja. **Sem textura metálica, glow, reflexos ou gradientes.** Estados de erro permanecem vermelhos por clareza. O layout mantém os dados reais: não inventar métricas, barra temporal, telas ou permissões a partir da referência.
 
 ### Estados do painel
 
