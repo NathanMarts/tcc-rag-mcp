@@ -37,7 +37,7 @@
 - [ ] TCC-36 — Backoffice administrativo mínimo **após** a consulta natural: upload de PDFs, ativação/desativação de versões e acompanhamento do processamento. Não faz parte do núcleo científico da recuperação.
 
 ## Épico 5 — Validação
-- [ ] TCC-17 — Corpus público de testes
+- [ ] TCC-17 — Corpus público de testes: 5 PDFs oficiais reais da UFRRJ selecionados, URLs e páginas de origem documentadas em evaluation/corpus-ufrrj-manifest.json; script local npm run corpus:download validando PDF, tamanho, páginas e SHA-256, sem indexação nem custo OpenAI. **Aguardando download no ambiente do usuário, confirmação dos checksums, revisão da extração e congelamento do corpus antes de criar benchmark real.**
 - [ ] TCC-18 — Perguntas e evidências esperadas: conjunto sintético V0 com 12 perguntas e 14 âncoras de evidência versionado em evaluation/benchmark-v0.json; **preflight no PostgreSQL local aprovado em 22/11/2026**, mas ainda falta revisão humana independente das âncoras e ampliação para PDFs públicos reais. Não confundir com corpus público real.
 - [x] TCC-19 — Registro de resultados: primeiro experimento live concluído em 22/11/2026 com 12 perguntas, 14 evidências e 4 documentos ativos. Macro Recall@5=0,9167; Micro Recall@5=0,8571 (12/14); MRR@5=0,6625; Hit Rate@5=0,9167. Q11 falhou nas duas âncoras; documentos e páginas corretos não apareceram no top-5. Diagnóstico e plano experimental em evaluation/baseline-v0-2026-11-22.md. Fix posterior captura no relatório todos os documentos ativos, inclusive distratores; confirmar CI antes de afirmar validação da correção.
 - [ ] TCC-20 — Demonstração ao orientador
