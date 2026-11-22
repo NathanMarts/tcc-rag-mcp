@@ -22,10 +22,10 @@
 - [x] TCC-31 — Geração assíncrona de embeddings: geração em lotes, integração HTTP/BullMQ/worker e E2E pgvector com provedor simulado validados (39 unitários, 10 integração, 1 E2E); CI verde em 21/11/2026. Proteções de custo, autenticação e concorrência entre gerações permanecem como melhorias futuras.
 
 ## Épico 4 — MCP
-- [ ] TCC-13 — MCP Server: módulo Nest isolado e handlers transport-independent publicados; falta instalar SDK MCP v2 com lockfile, conectar stdio e testar protocolo MCP.
-- [ ] TCC-14 — search_documents: contrato interno pronto, reutiliza ranking e proveniência; falta registrar a tool no servidor MCP e validá-la via tools/call.
-- [ ] TCC-15 — get_page: contrato interno pronto para retornar Page.content original por pageId e document/extractionRun; falta registrar a tool no servidor MCP e validá-la via tools/call.
-- [ ] TCC-16 — Teste com cliente/agente MCP
+- [ ] TCC-13 — MCP Server: SDK oficial v2 e transporte stdio implementados em processo Nest isolado; testes de protocolo e processo publicados, aguardando lint/build, CI e validação local.
+- [ ] TCC-14 — search_documents: ferramenta registrada no servidor MCP, reutilizando ranking e proveniência; testes tools/list e tools/call publicados, aguardando validação.
+- [ ] TCC-15 — get_page: ferramenta registrada no servidor MCP, retorna Page.content original; E2E stdio contra banco de testes publicado, aguardando validação.
+- [ ] TCC-16 — Teste com cliente/agente MCP: teste automatizado com cliente MCP oficial e transporte stdio publicado; falta validação e demonstração em host real.
 
 ## Épico 5 — Validação
 - [ ] TCC-17 — Corpus público de testes
