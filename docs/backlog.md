@@ -51,7 +51,7 @@
 
 ## Evoluções pós-V0
 - [ ] TCC-21 — Agente de coleta automática do portal
-- [ ] TCC-22 — Busca lexical e híbrida
+- [ ] TCC-38 — Diagnóstico de recuperação da Q11: comando `npm run eval:diagnose-q11` compara Recall@5/10/20 sobre uma única busca top-20 e duas buscas específicas top-5, contabilizando 3 chamadas de embedding, latência e evidências por chunk. Preserva benchmark original e exige acervo ativo sem reindexação; **aguardando execução local e análise do relatório**.\n- [ ] TCC-22 — Busca lexical e híbrida
 - [ ] TCC-23 — Comparação de estratégias de chunking
 - [ ] TCC-24 — Comparação de modelos de embedding
 - [ ] TCC-25 — Estudos experimentais e escrita acadêmica
