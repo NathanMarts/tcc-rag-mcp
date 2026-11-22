@@ -153,7 +153,8 @@ async function main(): Promise<void> {
     for (const [i, question] of dataset.questions.entries()) {
       const started = performance.now();
       const answer = await search.search(question.query, comparingK ? comparisonK : dataset.k);
-      const scored = evaluateQuestion(question as EvaluationQuestion, answer.results, dataset.k);
+      // The paired K=5 score is computed only on the first five returned hits.
+      const scored = evaluateQuestion(question as EvaluationQuestion, answer.results.slice(0, dataset.k), dataset.k);
       metrics.push(scored);
       if (comparingK) {
         metricsAt10.push(evaluateQuestion(question as EvaluationQuestion, answer.results, comparisonK));
