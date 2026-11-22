@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity, ArrowDownToLine, BookOpenCheck, Check, CheckCircle2, CircleAlert, Clock3,
-  CloudUpload, Database, FileText, FolderOpen, Layers3, LoaderCircle, RefreshCw,
+  CloudUpload, Database, FileText, FolderOpen, Layers3, LoaderCircle, Plus, RefreshCw,
   Search, ServerCog, ShieldCheck, Upload, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,33 +38,29 @@ function formatDate(value: string) {
 
 function stateBadge(doc: CorpusDocument) {
   if (doc.state === "FAILED") return <Badge variant="destructive"><CircleAlert className="size-3" /> Erro</Badge>;
-  if (doc.published) return <Badge><CheckCircle2 className="size-3" /> Publicado</Badge>;
-  if (doc.indexed) return <Badge><CheckCircle2 className="size-3" /> Indexado</Badge>;
+  if (doc.published) return <Badge className="border-[#adb4bf] bg-[#e1e5eb] text-[#273039]"><CheckCircle2 className="size-3" /> Publicado</Badge>;
+  if (doc.indexed) return <Badge className="border-[#bbc1cc] bg-[#f4f5f7] text-[#25282e]"><CheckCircle2 className="size-3" /> Indexado</Badge>;
   if (doc.state === "EMBEDDING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Embeddings</Badge>;
   if (doc.state === "CHUNKING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Chunking</Badge>;
   if (doc.state === "EXTRACTING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Extraindo</Badge>;
-  if (doc.state === "QUEUED") return <Badge variant="secondary"><Clock3 className="size-3" /> Na fila</Badge>;
-  return <Badge variant="secondary"><Clock3 className="size-3" /> Aguardando</Badge>;
+  if (doc.state === "QUEUED") return <Badge className="border-[#abb1bd] bg-[#dee2e8] text-[#343944]"><Clock3 className="size-3" /> Na fila</Badge>;
+  return <Badge className="border-[#abb1bd] bg-[#dce0e7] text-[#343944]"><Clock3 className="size-3" /> Aguardando</Badge>;
 }
 
 function Stage({ label, detail, value, done, error }: {
   label: string; detail: string; value: number; done: boolean; error?: boolean;
 }) {
   return <div className="min-w-0 space-y-2">
-    <div className="flex items-center justify-between gap-2 text-[12px]">
-      <span className="flex items-center gap-1.5 font-semibold text-zinc-200">
-        {error ? <CircleAlert className="size-3.5 text-red-300" /> :
-          done ? <Check className="size-3.5 text-orange-300" /> :
-            <span className="size-1.5 rounded-full bg-orange-400/80" />}
+    <div className="flex items-center justify-between gap-2 text-[11px]">
+      <span className="flex items-center gap-1.5 font-semibold text-[#252932]">
+        {error ? <CircleAlert className="size-3.5 text-red-600" /> :
+          done ? <Check className="size-3.5 text-[#ff5a1f]" /> :
+            <span className="size-1.5 rounded-full bg-[#9aa1ad]" />}
         {label}
       </span>
-      <span className="truncate text-[11px] text-muted-foreground" title={detail}>{detail}</span>
+      <span className="truncate text-[10px] text-[#555e6a]" title={detail}>{detail}</span>
     </div>
-    <Progress
-      value={value}
-      className={cn("h-1.5", error && "[&_[data-slot=progress-indicator]]:bg-rose-400",
-        !done && !error && "[&_[data-slot=progress-indicator]]:bg-orange-400")}
-    />
+    <Progress value={value} className={cn("h-1.5", error && "[&_[data-slot=progress-indicator]]:bg-red-600")} />
   </div>;
 }
 
@@ -83,64 +79,71 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }
   const count = processing?.embeddingsExpected ?? 0;
   const progress = count > 0 ? Math.min(100, Math.round(100 * (processing?.embeddingsStored ?? 0) / count)) : 0;
   const error = extraction?.error ?? processing?.error;
-  return <Card className="overflow-hidden transition-colors hover:border-zinc-400/50">
-    <CardContent className="p-5 sm:p-6">
-      <div className="flex flex-wrap items-start gap-3 sm:gap-4">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-800/70 text-primary">
-          <FileText className="size-5" strokeWidth={1.8} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="break-all text-sm font-semibold leading-6 text-foreground">
-            <button type="button" className="text-left underline-offset-4 transition-colors hover:text-primary hover:underline" onClick={() => onInspect(doc.id)}>{doc.filename}</button>
-          </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-            <span>{formatSize(doc.sizeBytes)}</span>
-            <span>{formatDate(doc.createdAt)}</span>
-            <span>{doc.activeProcessingRunId ? "Versão ativa" : "Não publicado"}</span>
+  return <Card className="silver-document overflow-hidden transition-colors">
+    <CardContent className="p-4 sm:p-5">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] xl:items-center">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#c3c8d1] bg-[#d7dce5] text-[#464d59]">
+            <FileText className="size-5" strokeWidth={1.8} />
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <h3 className="break-all text-sm font-bold leading-5 text-[#171a20]">
+              <button type="button" className="text-left underline-offset-4 transition-colors hover:text-[#d64710] hover:underline"
+                onClick={() => onInspect(doc.id)}>{doc.filename}</button>
+            </h3>
+            <div className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-[#525a67]">
+              <span>{formatSize(doc.sizeBytes)}</span><span aria-hidden="true">·</span>
+              <span>{formatDate(doc.createdAt)}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {stateBadge(doc)}
+              <span className="text-[10px] text-[#59616d]">{doc.activeProcessingRunId ? "Versão ativa no MCP" : "Não publicado"}</span>
+            </div>
           </div>
         </div>
-        {stateBadge(doc)}
-      </div>
-      {error && <div role="alert" className="mt-4 rounded-lg border border-rose-800/40 bg-rose-950/30 p-3 text-xs text-rose-200">{error}</div>}
-      <div className="mt-5 grid grid-cols-1 gap-5 border-t border-border pt-5 sm:grid-cols-3 sm:gap-4">
-        <Stage label="Extração" detail={extracted ? `${extraction.pageCount} pág.` : extraction?.status ?? "Aguardando"}
-          value={extracted ? 100 : 0} done={Boolean(extracted)} error={extraction?.status === "FAILED"} />
-        <Stage label="Chunking" detail={chunked ? `${processing.chunkCount} chunks` : processing?.status ?? "Aguardando"}
-          value={chunked ? 100 : 0} done={Boolean(chunked)} error={processing?.status === "FAILED"} />
-        <Stage label="Embeddings" detail={processing ? `${processing.embeddingsStored} / ${count}` : "Aguardando"}
-          value={progress} done={doc.indexed} error={doc.state === "FAILED"} />
-      </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <button type="button" title="Copiar ID do documento" className="font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
-          onClick={() => void navigator.clipboard.writeText(doc.id).catch(() => undefined)}>
-          {doc.id.slice(0, 8)}… <span className="text-zinc-500">Copiar ID</span>
-        </button>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => onInspect(doc.id)}><FileText /> Detalhes</Button>
-          {canProcess && !extraction && <Button size="sm" variant="outline" disabled={busy}
+
+        <div className="grid min-w-0 grid-cols-1 gap-3 border-t border-[#c9ced7] pt-4 sm:grid-cols-3 xl:border-t-0 xl:border-l xl:pl-5 xl:pt-0">
+          <Stage label="Extração" detail={extracted ? `${extraction.pageCount} pág.` : extraction?.status ?? "Aguardando"}
+            value={extracted ? 100 : 0} done={Boolean(extracted)} error={extraction?.status === "FAILED"} />
+          <Stage label="Chunking" detail={chunked ? `${processing.chunkCount} chunks` : processing?.status ?? "Aguardando"}
+            value={chunked ? 100 : 0} done={Boolean(chunked)} error={processing?.status === "FAILED"} />
+          <Stage label="Embeddings" detail={processing ? `${processing.embeddingsStored} / ${count}` : "Aguardando"}
+            value={progress} done={doc.indexed} error={doc.state === "FAILED"} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 xl:max-w-42 xl:justify-end">
+          <Button size="sm" variant="outline" className="border-[#9fa6b1] bg-[#f5f6f8] text-[#191c22] hover:bg-white"
+            onClick={() => onInspect(doc.id)}><FileText /> Detalhes</Button>
+          {canProcess && !extraction && <Button size="sm" disabled={busy}
             onClick={() => onAction("process", doc)}>Iniciar processamento</Button>}
-          {canPublish && doc.indexed && !doc.published && <Button size="sm" variant="outline" disabled={busy}
+          {canPublish && doc.indexed && !doc.published && <Button size="sm" disabled={busy}
             onClick={() => onAction("publish", doc)}><BookOpenCheck /> Publicar</Button>}
           {canPublish && doc.published && <Button size="sm" variant="destructive" disabled={busy}
             onClick={() => onAction("unpublish", doc)}>Despublicar</Button>}
         </div>
       </div>
+      {error && <div role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-900">{error}</div>}
+      <div className="mt-3 flex items-center justify-end">
+        <button type="button" title="Copiar ID do documento" className="font-mono text-[10px] text-[#59616d] transition-colors hover:text-[#d64710]"
+          onClick={() => void navigator.clipboard.writeText(doc.id).catch(() => undefined)}>
+          {doc.id.slice(0, 8)}… <span>Copiar ID</span>
+        </button>
+      </div>
     </CardContent>
   </Card>;
 }
 
-function Metric({ label, value, detail, icon: Icon, emphasize = false }: {
-  label: string; value: number | string; detail: string;
-  icon: typeof FileText; emphasize?: boolean;
+function Metric({ label, value, detail, icon: Icon }: {
+  label: string; value: number | string; detail: string; icon: typeof FileText;
 }) {
-  return <Card className={cn("min-w-0", emphasize && "border-orange-600/40 bg-orange-950/10")}>
+  return <Card className="silver-metric min-w-0">
     <CardContent className="p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#2b3039]">
         <span>{label}</span>
-        <Icon className={cn("size-4", emphasize ? "text-primary" : "text-zinc-500")} />
+        <Icon className="size-5 text-[#3d444f]" strokeWidth={1.8} />
       </div>
-      <strong className="mt-3 block text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{value}</strong>
-      <span className="mt-1 block text-[11px] text-muted-foreground">{detail}</span>
+      <strong className="mt-3 block text-2xl font-extrabold tracking-tight text-[#15181d] sm:text-3xl">{value}</strong>
+      <span className="mt-1 block text-[11px] text-[#4d5662]">{detail}</span>
     </CardContent>
   </Card>;
 }
@@ -278,7 +281,7 @@ export default function App() {
 
       <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
         <Metric label="Documentos" value={data?.total ?? "—"} detail="Registros cadastrados" icon={FolderOpen} />
-        <Metric label="Indexados" value={data?.indexed ?? "—"} detail="Embeddings completos" icon={Database} emphasize />
+        <Metric label="Indexados" value={data?.indexed ?? "—"} detail="Embeddings completos" icon={Database} />
         <Metric label="Publicados" value={data?.published ?? "—"} detail="No acervo MCP" icon={BookOpenCheck} />
         <Metric label="Aguardando" value={data?.awaiting ?? "—"} detail="Sem execução em andamento" icon={Clock3} />
         <Metric label="Processando" value={data?.processing ?? "—"} detail="Em fila ou execução" icon={Activity} />
