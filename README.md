@@ -41,6 +41,12 @@ Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações ex
 - Ativado somente com `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; para publicar automaticamente no acervo, configure também `AUTO_PUBLISH_DOCUMENTS=true` (laboratório local). Sem isso, o upload mantém o fluxo manual anterior.
 - Para PDFs já enviados, existe `POST /documents/:documentId/auto-process`, sem necessidade de novo upload.
 
+## Avaliação quantitativa (Recall@5 e MRR@5)
+
+- [Metodologia e conjunto de 12 perguntas do laboratório](evaluation/README.md).
+- Execute `npm run eval:preflight` após `npm run build` para conferir gratuitamente os documentos ativos e as evidências de referência no banco local.
+- Depois de corrigir eventuais inconsistências do gabarito, `npm run eval:run` faz consultas reais com custo na API OpenAI e salva o relatório em `.test-results/retrieval-benchmark.json`. Métricas reais ainda não foram coletadas; o código e as anotações não são resultados experimentais.
+
 ## Como executar
 1. Configure o arquivo `.env` a partir de `.env.example` (não faça commit de credenciais).
 2. Inicie PostgreSQL/pgvector e Redis: `docker compose up -d`.
