@@ -61,7 +61,8 @@ export class McpDocumentToolsService {
       || !Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 20)) {
       throw new BadRequestException("limit deve ser um inteiro entre 1 e 20.");
     }
-    const { processingRunId, query } = input as unknown as SearchDocumentsInput;
+    const processingRunId = input.processingRunId;
+    const query = input.query;
     const limit = input.limit === undefined ? 5 : input.limit as number;
     const results = await this.retrieval.search(processingRunId, query, limit);
     return { processingRunId, query, results };
