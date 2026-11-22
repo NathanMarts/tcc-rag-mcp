@@ -14,7 +14,7 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 
 ## Publicação de versões documentais
 - [TCC-32 — Publicar uma versão ativa indexada por documento](docs/architecture/active-processing-run.md). A ativação é explícita (não ocorre automaticamente após o processamento) e está protegida por opção local.
-- A consulta global ao acervo sem IDs será implementada depois, em TCC-33/34.
+- [Busca global no acervo ativo, sem IDs no MCP (TCC-33/34)](docs/architecture/corpus-search.md); a busca REST por versão permanece disponível para experimentos.
 
 ## Arquitetura e planejamento
 - [Visão geral](docs/architecture/overview.md)
@@ -40,7 +40,7 @@ Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações ex
 2. Inicie PostgreSQL/pgvector e Redis: `docker compose up -d`.
 3. Instale dependências e compile: `npm ci` e `npm run build`.
 4. API HTTP: `npm run start`. Worker: `npm run start:worker` (terminal separado).
-5. MCP local: `npm run start:mcp` com `MCP_TOOLS_ENABLED=true`; habilite `MCP_SEARCH_ENABLED=true` apenas para testes de busca com custo de API.
+5. MCP local: `npm run start:mcp` com `MCP_TOOLS_ENABLED=true`; habilite `MCP_SEARCH_ENABLED=true` apenas para testes de busca com custo de API. A ferramenta `search_documents` recebe apenas `query` e `limit?` e pesquisa versões ativas publicadas.
 6. [Demonstração com agente Copilot no VS Code](docs/mcp-agent-demo.md) usando a configuração portável [`.mcp.json`](.mcp.json) na raiz do projeto.
 
 A busca semântica exige `OPENAI_API_KEY` no `.env` e uma `ProcessingRun` completamente indexada.
