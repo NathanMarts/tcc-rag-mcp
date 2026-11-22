@@ -31,6 +31,21 @@ O script usa HTTPS diretamente nos domínios oficiais `*.ufrrj.br`, baixa os arq
 
 A execução é repetível: arquivos já existentes e válidos não são baixados novamente. Para baixar versões atualizadas, execute `npm run corpus:download -- --force` e preserve os checksums da versão anterior antes disso.
 
+### Falha de rede em apenas um PDF
+
+O downloader não para no primeiro erro de rede: tenta novamente uma vez, registra a falha no comprovante e **continua baixando os próximos documentos**. Os PDFs válidos já presentes em `storage/corpus-real` são reutilizados nas execuções seguintes.
+
+Caso o host `portalsba.ufrrj.br` retorne `fetch failed` (observado no quarto arquivo durante o download local em 22/11/2026), execute outra vez:
+
+```powershell
+git pull origin main
+npm run corpus:download
+```
+
+Se o quarto documento continuar indisponível, abra a [página oficial do edital de auxílios 2026](https://portal.ufrrj.br/proaes-divulga-edital-2026-para-concessao-dos-auxilios-financeiros-e-nao-financeiro-a-alimentacao/) no navegador, use o link do edital e salve o PDF manualmente com o nome `ufrrj_edital_auxilios_01_2026.pdf` dentro de `storage/corpus-real`. Rode o mesmo comando novamente para validar a estrutura, páginas, integridade e SHA-256 do PDF manual. Se também falhar no navegador, mantenha o documento como pendente; não utilize qualquer arquivo sem procedência confirmada.
+
+O comando grava `download-receipt.json` mesmo quando algum download falha, com arrays `documents` (itens validados) e `failed` (pendências com descrição e URL). O status de saída será diferente de zero enquanto houver pendências. Não marcar o corpus como completo nem realizar a comparação entre cinco PDFs antes da conferência do recibo.
+
 **Importante:** só a disponibilidade pública não significa licença de redistribuição. Não fazer commit dos PDFs no repositório; versionar URLs, metadados e hashes. O downloader não faz upload, **não altera o índice, não publica versões, não chama a OpenAI e não cria gabaritos automaticamente**. Se houver erro de rede no Windows, use o link oficial no manifesto para baixar manualmente e salve na pasta com o nome correspondente.
 
 ## Ingestão no RAG (outra etapa, com custo)
