@@ -24,7 +24,10 @@
     "eval:compare-k": "node dist/evaluation/run-benchmark.js --compare-k",
     "corpus:download": "node scripts/download-ufrrj-corpus.mjs",
     "corpus:inspect": "node dist/evaluation/inspect-real-corpus.js",
-    "corpus:status": "node dist/evaluation/inspect-pipeline-status.js"
+    "corpus:status": "node dist/evaluation/inspect-pipeline-status.js",
+    "backoffice:install": "npm --prefix apps/backoffice install",
+    "backoffice:dev": "npm --prefix apps/backoffice run dev",
+    "backoffice:build": "npm --prefix apps/backoffice run build"
   },
   "repository": {
     "type": "git",
