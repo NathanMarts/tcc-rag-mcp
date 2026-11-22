@@ -39,6 +39,39 @@ Abra: **http://127.0.0.1:3000/backoffice**
 
 A API `GET /backoffice/api/overview` reúne os dados necessários para o dashboard; ambas as rotas do backoffice retornam indisponível com `BACKOFFICE_ENABLED=false`. O HTML está em `public/backoffice.html` e a compilação TypeScript não move esse arquivo: **execute sempre a API a partir da raiz do repositório**.
 
+## Interface React + Tailwind CSS + shadcn/ui
+
+A interface atual é desenvolvida em `apps/backoffice/` usando **React 19 + Vite + Tailwind CSS 4**, com componentes reutilizáveis no padrão open-source de **shadcn/ui** (Button, Card, Badge, Input, Progress via Radix). `components.json` permite evoluir a biblioteca usando o CLI oficial. A paleta e a composição são autorais; bibliotecas comerciais como Affect UI podem servir de referência de UX, mas blocos pagos não são copiados sem licença.
+
+### Instalar e compilar uma vez
+
+```powershell
+git pull origin main
+npm run backoffice:install
+npm run backoffice:build
+npm run build
+```
+
+Com `BACKOFFICE_ENABLED=true`, inicie ou reinicie a API Nest:
+
+```powershell
+npm run start
+```
+
+Abra **http://127.0.0.1:3000/backoffice**. A API serve os assets compilados de `apps/backoffice/dist`, sem necessidade de rodar outro servidor frontend. O HTML antigo em `public/backoffice.html` é mantido temporariamente como fallback até a versão React estar validada. Os assets ficam sob `/backoffice/assets/*`.
+
+### Desenvolvimento com hot reload
+
+Com a API Nest rodando em `127.0.0.1:3000`, abra um terminal na raiz e execute:
+
+```powershell
+npm run backoffice:dev
+```
+
+Acesse **http://127.0.0.1:5173/backoffice/**. O Vite encaminha `/documents` e `/backoffice/api` à API Nest, sem CORS cross-origin. A flag `BACKOFFICE_ENABLED=true` deve permanecer habilitada para consultar o snapshot.
+
+**Observação:** `apps/backoffice` tem dependências npm próprias; o primeiro `backoffice:install` gera seu `package-lock.json` local. Para uma futura revisão reprodutível, adicione esse lock ao versionamento depois de confirmar o build da interface.
+
 ## Limitações / segurança
 
 - Protótipo **somente para execução local** (servidor em loopback, sem usuários, senhas, CSRF, rate limiting ou logs de auditoria). Nunca publicar em internet, rede local compartilhada ou container com porta aberta sem autenticação, autorização, proteção CSRF, controles de custo e auditoria.
