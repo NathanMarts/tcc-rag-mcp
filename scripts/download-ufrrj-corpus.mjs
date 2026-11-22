@@ -6,6 +6,7 @@
  *        npm run corpus:download -- --force
  */
 import { createHash } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
@@ -104,7 +105,7 @@ async function main() {
           || (error instanceof Error && error.name === "TimeoutError");
         if (!shouldRetry) throw error;
         console.warn(`[${index + 1}/${manifest.documents.length}] falha de rede em ${doc.filename}, tentando novamente...`);
-        await new Promise((done) => setTimeout(done, 1200));
+        await sleep(1200);
         bytes = await fetchPdf(doc.sourceUrl);
       }
     }
