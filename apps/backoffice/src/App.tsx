@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity, ArrowDownToLine, BookOpenCheck, Check, CheckCircle2, CircleAlert, Clock3,
-  CloudUpload, Database, FileText, FolderOpen, Layers3, LoaderCircle, Plus, RefreshCw,
+  Database, FileText, FolderOpen, Layers3, LoaderCircle, Plus, RefreshCw,
   Search, ServerCog, ShieldCheck, Upload, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
+import { PipelineTimeline } from "@/components/PipelineTimeline";
 import { cn } from "@/lib/utils";
 import { DocumentInspector } from "@/DocumentInspector";
 import { api, type Document as CorpusDocument, type Overview } from "@/lib/api";
@@ -37,31 +37,14 @@ function formatDate(value: string) {
 }
 
 function stateBadge(doc: CorpusDocument) {
-  if (doc.state === "FAILED") return <Badge variant="destructive"><CircleAlert className="size-3" /> Erro</Badge>;
-  if (doc.published) return <Badge className="border-[#adb4bf] bg-[#e1e5eb] text-[#273039]"><CheckCircle2 className="size-3" /> Publicado</Badge>;
-  if (doc.indexed) return <Badge className="border-[#bbc1cc] bg-[#f4f5f7] text-[#25282e]"><CheckCircle2 className="size-3" /> Indexado</Badge>;
-  if (doc.state === "EMBEDDING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Embeddings</Badge>;
-  if (doc.state === "CHUNKING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Chunking</Badge>;
-  if (doc.state === "EXTRACTING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Extraindo</Badge>;
-  if (doc.state === "QUEUED") return <Badge className="border-[#abb1bd] bg-[#dee2e8] text-[#343944]"><Clock3 className="size-3" /> Na fila</Badge>;
+  if (doc.state === "FAILED") return <Badge className="border-[#eeb4b4] bg-[#fbe0e0] text-[#a32323]"><CircleAlert className="size-3" /> Erro</Badge>;
+  if (doc.published) return <Badge className="border-[#a9dfb7] bg-[#d7f2df] text-[#246b40]"><CheckCircle2 className="size-3" /> Publicado</Badge>;
+  if (doc.indexed) return <Badge className="border-[#b8c7dd] bg-[#e1eaf5] text-[#415571]"><CheckCircle2 className="size-3" /> Indexado</Badge>;
+  if (doc.state === "EMBEDDING") return <Badge className="border-[#ffceaf] bg-[#ffe4d3] text-[#a94b19]"><LoaderCircle className="size-3 animate-spin" /> Embeddings</Badge>;
+  if (doc.state === "CHUNKING") return <Badge className="border-[#ffceaf] bg-[#ffe4d3] text-[#a94b19]"><LoaderCircle className="size-3 animate-spin" /> Processando</Badge>;
+  if (doc.state === "EXTRACTING") return <Badge className="border-[#ffceaf] bg-[#ffe4d3] text-[#a94b19]"><LoaderCircle className="size-3 animate-spin" /> Extraindo</Badge>;
+  if (doc.state === "QUEUED") return <Badge className="border-[#f3c49e] bg-[#ffe7d5] text-[#a94b19]"><Clock3 className="size-3" /> Na fila</Badge>;
   return <Badge className="border-[#abb1bd] bg-[#dce0e7] text-[#343944]"><Clock3 className="size-3" /> Aguardando</Badge>;
-}
-
-function Stage({ label, detail, value, done, error }: {
-  label: string; detail: string; value: number; done: boolean; error?: boolean;
-}) {
-  return <div className="min-w-0 space-y-2">
-    <div className="flex items-center justify-between gap-2 text-[11px]">
-      <span className="flex items-center gap-1.5 font-semibold text-[#252932]">
-        {error ? <CircleAlert className="size-3.5 text-red-600" /> :
-          done ? <Check className="size-3.5 text-[#ff5a1f]" /> :
-            <span className="size-1.5 rounded-full bg-[#9aa1ad]" />}
-        {label}
-      </span>
-      <span className="truncate text-[10px] text-[#555e6a]" title={detail}>{detail}</span>
-    </div>
-    <Progress value={value} className={cn("h-1.5", error && "[&_[data-slot=progress-indicator]]:bg-red-600")} />
-  </div>;
 }
 
 function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }: {
@@ -74,18 +57,12 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }
 }) {
   const extraction = doc.extraction;
   const processing = doc.processing;
-  const extracted = extraction?.status === "READY";
-  const chunked = processing?.status === "READY";
-  const count = processing?.embeddingsExpected ?? 0;
-  const progress = count > 0 ? Math.min(100, Math.round(100 * (processing?.embeddingsStored ?? 0) / count)) : 0;
   const error = extraction?.error ?? processing?.error;
   return <Card className="silver-document overflow-hidden transition-colors">
     <CardContent className="p-4 sm:p-5">
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] xl:items-center">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#c3c8d1] bg-[#d7dce5] text-[#464d59]">
-            <FileText className="size-5" strokeWidth={1.8} />
-          </div>
+          <img src="/backoffice/assets/pdf-document.png" alt="" className="size-12 shrink-0 object-contain sm:size-14" loading="lazy" />
           <div className="min-w-0 space-y-1.5">
             <h3 className="break-all text-sm font-bold leading-5 text-[#171a20]">
               <button type="button" className="text-left underline-offset-4 transition-colors hover:text-[#d64710] hover:underline"
@@ -102,13 +79,8 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-3 border-t border-[#c9ced7] pt-4 sm:grid-cols-3 xl:border-t-0 xl:border-l xl:pl-5 xl:pt-0">
-          <Stage label="Extração" detail={extracted ? `${extraction.pageCount} pág.` : extraction?.status ?? "Aguardando"}
-            value={extracted ? 100 : 0} done={Boolean(extracted)} error={extraction?.status === "FAILED"} />
-          <Stage label="Chunking" detail={chunked ? `${processing.chunkCount} chunks` : processing?.status ?? "Aguardando"}
-            value={chunked ? 100 : 0} done={Boolean(chunked)} error={processing?.status === "FAILED"} />
-          <Stage label="Embeddings" detail={processing ? `${processing.embeddingsStored} / ${count}` : "Aguardando"}
-            value={progress} done={doc.indexed} error={doc.state === "FAILED"} />
+        <div className="min-w-0 border-t border-[#c9ced7] pt-4 xl:border-t-0 xl:border-l xl:pl-5 xl:pt-0">
+          <PipelineTimeline doc={doc} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 xl:max-w-42 xl:justify-end">
@@ -309,9 +281,7 @@ export default function App() {
             onDragLeave={() => setDragging(false)}
             onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#fff1e9] text-[#ff5a1f]">
-                <CloudUpload className="size-6" />
-              </div>
+              <img src="/backoffice/assets/pdf-document.png" alt="" className="size-14 shrink-0 object-contain" />
               <div className="min-w-0">
                 <p className="text-sm font-bold text-[#191c22]">Arraste e solte seu PDF aqui</p>
                 <p className="mt-1 text-xs text-[#58616e]">Ou selecione no computador · máximo 15 MB</p>
