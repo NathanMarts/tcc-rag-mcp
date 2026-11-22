@@ -29,6 +29,9 @@ function fixture() {
     sources: [source],
   }];
   const retrieval = {
+    listActiveDocuments: vi.fn().mockResolvedValue({ total: 1, truncated: false, documents: [{
+      documentId, title: "Regulamento", originalFilename: "regulamento.pdf", sourceUrl: null, pageCount: 2,
+    }] }),
     search: vi.fn().mockImplementation(async (query: string) => ({ query, searchedDocuments: 1, results: hits })),
   };
   const prisma = {
@@ -105,6 +108,16 @@ describe("McpDocumentToolsService — contrato antes do transporte", () => {
     expect(retrieval.search).not.toHaveBeenCalled();
   });
 
+  it("list_active_documents não chama OpenAI, mesmo com buscas pagas bloqueadas", async () => {
+    vi.stubEnv("MCP_SEARCH_ENABLED", "false");
+    const { service, retrieval } = fixture();
+    expect(await service.listActiveDocuments()).toMatchObject({
+      total: 1, documents: [{ documentId, originalFilename: "regulamento.pdf" }],
+    });
+    expect(retrieval.listActiveDocuments).toHaveBeenCalledOnce();
+    expect(retrieval.search).not.toHaveBeenCalled();
+  });
+
   it("busca paga fica desabilitada por padrão, mesmo com ferramentas habilitadas", async () => {
     vi.stubEnv("MCP_SEARCH_ENABLED", "false");
     const { service, retrieval, prisma } = fixture();
@@ -149,13 +162,15 @@ describe("McpDocumentToolsService — contrato antes do transporte", () => {
     await expect(service.getPage({ pageId })).rejects.toThrow("READY");
   });
 
-  it("MCP_TOOLS_ENABLED=false bloqueia ambas as ferramentas antes do acesso ao banco", async () => {
+  it("MCP_TOOLS_ENABLED=false bloqueia as três ferramentas antes do acesso ao banco", async () => {
     vi.stubEnv("MCP_TOOLS_ENABLED", "false");
     const { service, prisma, retrieval } = fixture();
     await expect(service.getPage({ pageId })).rejects.toThrow("Ferramentas MCP desabilitadas");
+    await expect(service.listActiveDocuments()).rejects.toThrow("Ferramentas MCP desabilitadas");
     await expect(service.searchDocuments({ query: "texto" }))
       .rejects.toThrow("Ferramentas MCP desabilitadas");
     expect(retrieval.search).not.toHaveBeenCalled();
+    expect(retrieval.listActiveDocuments).not.toHaveBeenCalled();
     expect(prisma.page.findUnique).not.toHaveBeenCalled();
   });
 });
