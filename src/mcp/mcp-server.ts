@@ -15,9 +15,8 @@ export function createMcpServer(tools: McpDocumentToolsService): McpServer {
   server.registerTool(
     "search_documents",
     {
-      description: "Busca semanticamente chunks de PDFs públicos já indexados em uma versão explícita (ProcessingRun), retornando documentos, páginas, trechos verificáveis e scores. Não é síntese de resposta.",
+      description: "Pesquisa no acervo de PDFs institucionais disponíveis (versões ativas e indexadas). Use quando a pergunta depender dos documentos da UFRRJ. Recebe apenas a pergunta, sem UUIDs. Retorna trechos, scores, título do PDF e páginas verificáveis; não cria uma resposta pronta. Se não houver evidência, esclareça a limitação.",
       inputSchema: z.object({
-        processingRunId: uuid.describe("UUID da ProcessingRun READY e completamente indexada"),
         query: z.string().trim().min(1).max(MAX_QUERY_CHARACTERS).describe("Pergunta em linguagem natural"),
         limit: z.number().int().min(1).max(20).optional().describe("Máximo de resultados (padrão: 5)"),
       }),
