@@ -41,6 +41,24 @@ Os PDFs válidos existentes em `storage/corpus-real` continuam sendo reutilizado
 
 **Importante:** só a disponibilidade pública não significa licença de redistribuição. Não fazer commit dos PDFs no repositório; versionar URLs, metadados e hashes. O downloader não faz upload, **não altera o índice, não publica versões, não chama a OpenAI e não cria gabaritos automaticamente**. Se houver erro de rede no Windows, use o link oficial no manifesto para baixar manualmente e salve na pasta com o nome correspondente.
 
+## Inspecionar a extração de texto antes dos embeddings (TCC-17)
+
+Após obter `Documentos válidos: 5/5`, execute:
+
+```powershell
+git pull origin main
+npm run build
+npm run corpus:inspect
+```
+
+O comando reutiliza o **mesmo `PdfTextExtractor` do worker**, sem OCR, internet, Redis, PostgreSQL ou chamadas pagas à OpenAI. Confere os hashes do recibo de download e o número de páginas de cada arquivo, extrai o texto de todas as páginas e marca páginas vazias ou suspeitamente curtas (menos de 80 caracteres não brancos), além de caracteres de substituição (�).
+
+O relatório `.test-results/real-corpus-inspection.json` registra comprimento do texto, contagem aproximada de palavras, trechos iniciais e alertas por página. O diretório `.test-results/` fica fora do Git; **anexe o JSON na conversa para analisarmos as páginas problemáticas sem versionar inadvertidamente conteúdo integral**.
+
+Uma página sem alertas não implica necessariamente leitura correta: colunas, tabelas e notas podem aparecer fora de ordem. O calendário e o cronograma precisam de conferência humana de datas, cabeçalhos e relações entre linhas; isso será importante ao construir as evidências de referência.
+
+A inspeção não cadastra documentos no banco nem ativa versões. Só depois da revisão decidiremos sobre ingestão/indexação e preservação da linha de base fictícia.
+
 ## Ingestão no RAG (outra etapa, com custo)
 
 Após baixar e verificar os cinco arquivos, é possível fazer upload pelo endpoint local `POST /documents` com o campo multipart `file`. No modo `AUTO_PIPELINE_ON_UPLOAD=true`, com `EMBEDDING_JOBS_ENABLED=true` e `AUTO_PUBLISH_DOCUMENTS=true`, o sistema extrai, gera chunks e embeddings e publica os documentos. **Essa etapa pode consumir créditos pagos**. Portanto, não ativá-la automaticamente pelo downloader.
