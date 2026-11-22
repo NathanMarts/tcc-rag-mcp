@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Controller, Get, Header, Param,
+  BadRequestException, Controller, Get, Header, Param, ParseUUIDPipe, Query,
   ServiceUnavailableException, StreamableFile,
 } from "@nestjs/common";
 import { readFile } from "node:fs/promises";
@@ -55,4 +55,40 @@ export class BackofficeController {
     this.ensureEnabled();
     return this.backoffice.overview();
   }
+  private parsePage(raw?: string): number {
+    if (raw === undefined) return 1;
+    if (!/^[1-9]\\d*$/.test(raw)) throw new BadRequestException("page deve ser inteiro positivo.");
+    const page = Number(raw);
+    if (!Number.isSafeInteger(page) || page > 10000) {
+      throw new BadRequestException("page fora do intervalo permitido (1 a 10000).");
+    }
+    return page;
+  }
+
+  @Get("api/documents/:documentId")
+  documentDetails(@Param("documentId", new ParseUUIDPipe()) documentId: string) {
+    this.ensureEnabled();
+    return this.backoffice.documentDetails(documentId);
+  }
+
+  @Get("api/documents/:documentId/pages")
+  documentPages(
+    @Param("documentId", new ParseUUIDPipe()) documentId: string,
+    @Query("extractionRunId", new ParseUUIDPipe()) extractionRunId: string,
+    @Query("page") page?: string,
+  ) {
+    this.ensureEnabled();
+    return this.backoffice.documentPages(documentId, extractionRunId, this.parsePage(page));
+  }
+
+  @Get("api/documents/:documentId/chunks")
+  documentChunks(
+    @Param("documentId", new ParseUUIDPipe()) documentId: string,
+    @Query("processingRunId", new ParseUUIDPipe()) processingRunId: string,
+    @Query("page") page?: string,
+  ) {
+    this.ensureEnabled();
+    return this.backoffice.documentChunks(documentId, processingRunId, this.parsePage(page));
+  }
+
 }
