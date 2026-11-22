@@ -53,6 +53,61 @@ export class ChunkingService {
     });
   }
 
+  /**
+   * Automatic processing is idempotent per ExtractionRun. A row lock on the
+   * extraction prevents concurrent workers from creating duplicate versions
+   * (and potentially paying twice for embeddings).
+   */
+  async prepareAutomatic(extractionRunId: string, options: ChunkingOptions) {
+    this.validate(options);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM extraction_runs WHERE id = ${extractionRunId}::uuid FOR UPDATE
+      `;
+      const extraction = await tx.extractionRun.findUnique({
+        where: { id: extractionRunId },
+        include: { pages: { select: { content: true } } },
+      });
+      if (!extraction) throw new NotFoundException("ExtractionRun não encontrada.");
+      if (extraction.status !== "READY") {
+        throw new ConflictException("A extração precisa estar READY para gerar chunks.");
+      }
+      if (!extraction.pages.some((page) => page.content.length > 0)) {
+        throw new BadRequestException("A extração não contém texto para gerar chunks.");
+      }
+
+      const previous = await tx.processingRun.findMany({
+        where: { extractionRunId },
+        select: { id: true, status: true, chunkingOptions: true },
+      });
+      const existing = previous.find((item) => {
+        const metadata = item.chunkingOptions;
+        return metadata !== null && typeof metadata === "object"
+          && !Array.isArray(metadata) && "automaticPipeline" in metadata
+          && metadata.automaticPipeline === true;
+      });
+      if (existing) {
+        return { extractionRunId, processingRunId: existing.id, status: existing.status };
+      }
+
+      const created = await tx.processingRun.create({
+        data: {
+          extractionRunId,
+          status: "QUEUED",
+          chunkingStrategy: CHUNKING_STRATEGY_NAME,
+          strategyVersion: CHUNKING_STRATEGY_VERSION,
+          chunkSize: options.chunkSize,
+          chunkOverlap: options.chunkOverlap,
+          chunkUnit: options.unit,
+          chunkingOptions: {
+            automaticPipeline: true, originalPageOffsets: "UTF-16", separatorsVersion: 1,
+          },
+        },
+      });
+      return { extractionRunId, processingRunId: created.id, status: "QUEUED" as const };
+    });
+  }
+
   /** Creates a queued, versioned run without doing CPU/DB-intensive chunking. */
   async prepare(extractionRunId: string, options: ChunkingOptions) {
     this.validate(options);
