@@ -62,7 +62,7 @@ describe("BackofficeService", () => {
     const { service, queue } = fixture();
     const overview = await service.overview();
     expect(overview).toMatchObject({
-      total: 2, indexed: 1, published: 0, pending: 1, failed: 0,
+      total: 2, indexed: 1, published: 0, pending: 1, awaiting: 0, processing: 1, failed: 0,
       capabilities: { automaticUpload: true, automaticPublication: false },
     });
     expect(overview.documents[0]).toMatchObject({
@@ -70,9 +70,20 @@ describe("BackofficeService", () => {
       extraction: { status: "READY", pageCount: 3 },
       processing: { chunkCount: 12, embeddingsStored: 12 },
     });
-    expect(overview.documents[1]).toMatchObject({ state: "EXTRACTING", indexed: false });
+    expect(overview.documents[1]).toMatchObject({ state: "QUEUED", indexed: false });
     expect(queue.getJob).toHaveBeenCalledOnce();
     expect(Object.keys(queue)).not.toContain("add");
+  });
+
+  it("separa documento nunca processado dos jobs enfileirados ou ativos", async () => {
+    const { service, documents, queue } = fixture();
+    documents.push({ ...documents[0], id: "doc-3", extractions: [], activeProcessingRunId: null });
+    const overview = await service.overview();
+    expect(overview).toMatchObject({ total: 3, awaiting: 1, processing: 1, pending: 2 });
+    expect(overview.documents[2]).toMatchObject({ state: "AWAITING" });
+    queue.getJob.mockResolvedValue({ getState: vi.fn().mockResolvedValue("active"), failedReason: "" });
+    const running = await service.overview();
+    expect(running.documents[0]).toMatchObject({ state: "INDEXED" });
   });
 
   it("mostra falhas do BullMQ sem confundir chunk READY com índice completo", async () => {
