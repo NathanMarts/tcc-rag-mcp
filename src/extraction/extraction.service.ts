@@ -19,7 +19,7 @@ export class ExtractionService {
     private readonly queue: Queue<ExtractDocumentJob>,
   ) {}
 
-  async enqueue(documentId: string) {
+  async enqueue(documentId: string, options: { automatic?: boolean } = {}) {
     const document = await this.prisma.document.findUnique({
       where: { id: documentId },
       select: { id: true },
@@ -32,7 +32,7 @@ export class ExtractionService {
         status: "QUEUED",
         extractorName: PDF_EXTRACTOR_NAME,
         extractorVersion: PDF_EXTRACTOR_VERSION,
-        options: { textLayerOnly: true, maxPages: 500 },
+        options: { textLayerOnly: true, maxPages: 500, automaticPipeline: options.automatic === true },
       },
     });
 
