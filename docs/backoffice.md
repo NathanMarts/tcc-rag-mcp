@@ -28,10 +28,44 @@ Mantenha o worker existente em **outro terminal** com `npm run start:worker`. Se
 
 Abra: **http://127.0.0.1:3000/backoffice**
 
+## Interface validada e refinamentos (22/11/2026)
+
+O usuário validou manualmente upload, filtros, atualização e acompanhamento de documentos no navegador local. Em seguida foram implementadas as melhorias TCC-42 (separação de estados) e TCC-43 (inspeção de documentos). Estas melhorias novas exigem nova validação local após atualizar e compilar o código.
+
+A identidade visual da interface React agora utiliza **grafite escuro, prata e laranja**. O laranja distingue ações, links e progresso; neutros prateados dão contraste aos textos e cartões. Estados de erro permanecem vermelhos por clareza.
+
+### Estados do painel
+
+- **Aguardando:** upload sem processamento iniciado, ou execução sem job ativo e ainda sem índice completo.
+- **Processando:** extração/chunking/embeddings em execução, ou execução enfileirada.
+- **Indexados:** chunks completos e embeddings armazenados para a versão mais recente exibida.
+- **Publicados:** o documento possui uma versão ativa no acervo MCP (pode ser uma versão histórica diferente da mais recente).
+- **Erros:** falha registrada no processamento ou fila.
+
+Os indicadores de indexados/publicados são informativos e não representam grupos mutuamente exclusivos. O campo legado `pending` continua no JSON do overview para clientes antigos, mas a interface usa `awaiting` e `processing`.
+
+### Inspeção por documento (TCC-43)
+
+Na lista, clique no nome do PDF ou no botão **Detalhes**. A nova tela disponibiliza:
+
+1. **Páginas extraídas**, dez por vez, com texto real recuperado do PostgreSQL e alerta para páginas sem camada textual.
+2. **Chunks e fontes**, dez por vez, contendo conteúdo, páginas de origem, offsets UTF-16 e indicador de embedding armazenado. O vetor em si não é exposto.
+3. **Versões e metadados**, incluindo algoritmo, tamanho/overlap, tempos, status, hashes e referência à versão ativa do MCP.
+
+Os endpoints locais, somente leitura, são:
+
+```text
+GET /backoffice/api/documents/:documentId
+GET /backoffice/api/documents/:documentId/pages?extractionRunId=UUID&page=1
+GET /backoffice/api/documents/:documentId/chunks?processingRunId=UUID&page=1
+```
+
+Histórico de até dez extrações e dez processamentos por extração por consulta; textos de páginas/chunks paginados em lotes de dez. A interface não dispara novos jobs, não cobra embeddings e não modifica a publicação. O backoffice continua protegido por `BACKOFFICE_ENABLED=true` e deve funcionar exclusivamente em loopback.
+
 ## O que a primeira versão permite
 
 - **Upload PDF** (arrastar e soltar ou selecionar, até 15 MB): usa o `POST /documents` existente. Com automação habilitada, exibe confirmação explícita de custo e inicia o pipeline. A resposta de upload em fila não é apresentada como indexação concluída.
-- **Visão geral:** documentos cadastrados, versões indexadas atuais, documentos com alguma versão publicada e pendentes.
+- **Visão geral:** documentos cadastrados, versões indexadas atuais, documentos publicados, aguardando e em processamento.
 - **Progresso por documento:** número de páginas extraídas, chunks gerados, embeddings armazenados `N/M`, filas e falhas associadas. Os números são recuperados do PostgreSQL e da fila BullMQ. Atualiza a cada **5 segundos**. Como os embeddings podem ser persistidos ao fim de um lote, a contagem pode passar de `0/M` a `M/M` sem valores intermediários; não é um progresso temporal inventado.
 - **Filtros e busca por nome:** todos, indexados, publicados, pendentes e erros.
 - **Processamento manual de upload anterior:** quando a automação estiver habilitada e o documento não tiver uma extração, aparece `Iniciar processamento`. Não é permitido reiniciar automaticamente uma extração já criada para não duplicar cobranças ou confundir versões.
@@ -77,7 +111,7 @@ Acesse **http://127.0.0.1:5173/backoffice/**. O Vite encaminha `/documents` e `/
 - Protótipo **somente para execução local** (servidor em loopback, sem usuários, senhas, CSRF, rate limiting ou logs de auditoria). Nunca publicar em internet, rede local compartilhada ou container com porta aberta sem autenticação, autorização, proteção CSRF, controles de custo e auditoria.
 - Mostra a **última extração e o último processamento** por documento; não é um histórico completo de versões. Se uma versão anterior está publicada, o card pode mostrar a versão mais recente ainda sem publicação, enquanto a contagem geral ainda inclui o documento como publicado.
 - A interface lê todas as entradas do banco (até 100 documentos mais recentes), incluindo atas fictícias e PDFs reais. A indexação dos reais com `AUTO_PUBLISH_DOCUMENTS=false` preserva as versões ativas do conjunto sintético.
-- O dashboard não calcula métricas de Recall/MRR nem valida o gabarito do benchmark. Não exibe os conteúdos do PDF ou as páginas extraídas; revisão visual ainda deve ser feita separadamente.
+- O dashboard não calcula métricas de Recall/MRR nem valida o gabarito do benchmark. A inspeção de páginas e chunks mostra o texto extraído, mas a diagramação original do PDF ainda precisa ser revisada visualmente em seu leitor de PDF.
 - Não fornece controle de orçamento, interrupção segura de jobs, progresso temporal detalhado por token/chunk nem retries automáticos de falhas.
 
 ## Primeiro ciclo já validado via API (22/11/2026)
