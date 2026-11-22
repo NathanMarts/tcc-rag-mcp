@@ -67,7 +67,8 @@ describe("McpDocumentToolsService — contrato antes do transporte", () => {
     const response = await service.searchDocuments({
       processingRunId, query: "Quais os requisitos?", limit: 3,
     });
-    expect(retrieval.search).toHaveBeenCalledExactlyOnceWith(
+    expect(retrieval.search).toHaveBeenCalledTimes(1);
+    expect(retrieval.search).toHaveBeenCalledWith(
       processingRunId, "Quais os requisitos?", 3,
     );
     expect(response).toEqual({
