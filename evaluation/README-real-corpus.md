@@ -59,6 +59,8 @@ Uma página sem alertas não implica necessariamente leitura correta: colunas, t
 
 A inspeção não cadastra documentos no banco nem ativa versões. Só depois da revisão decidiremos sobre ingestão/indexação e preservação da linha de base fictícia.
 
+**Inspeção efetiva realizada em 22/11/2026:** [5 PDFs, 70 páginas, 69 com camada textual, um alerta na página 1 do Regulamento](real-corpus-inspection-2026-11-22.md). O alerta não comprova perda de conteúdo relevante até a conferência visual. Revise também a estrutura das tabelas antes da avaliação acadêmica.
+
 ## Ingestão no RAG (outra etapa, com custo)
 
 Após baixar e verificar os cinco arquivos, é possível fazer upload pelo endpoint local `POST /documents` com o campo multipart `file`. No modo `AUTO_PIPELINE_ON_UPLOAD=true`, com `EMBEDDING_JOBS_ENABLED=true` e `AUTO_PUBLISH_DOCUMENTS=true`, o sistema extrai, gera chunks e embeddings e publica os documentos. **Essa etapa pode consumir créditos pagos**. Portanto, não ativá-la automaticamente pelo downloader.
