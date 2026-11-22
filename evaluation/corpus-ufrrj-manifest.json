@@ -45,17 +45,20 @@
       ]
     },
     {
-      "id": "edital-auxilios-2026",
-      "title": "Edital 01/2026 COMAE/PROAES — Auxílios estudantis",
-      "filename": "ufrrj_edital_auxilios_01_2026.pdf",
-      "sourceUrl": "https://portalsba.ufrrj.br/sebae/doc_2026/EDITAL-N.%C2%BA-01-2026%E2%80%93DIMAE-PROAES-UFRRJ-INSCRI%C3%87%C3%83O_AUX%C3%8DLIOS_2026-publicado.pdf",
+      "id": "cronograma-auxilios-2026",
+      "title": "Cronograma atualizado de inscrição — Edital 01/2026 COMAE/PROAES",
+      "filename": "ufrrj_cronograma_auxilios_2026.pdf",
+      "sourceUrl": "https://portal.ufrrj.br/wp-content/uploads/2026/04/cronograma-de-inscricao-auxilios-2026-atualizado.pdf",
       "sourcePage": "https://portal.ufrrj.br/proaes-divulga-edital-2026-para-concessao-dos-auxilios-financeiros-e-nao-financeiro-a-alimentacao/",
+      "expectedPages": 1,
       "topics": [
         "assistência estudantil",
         "auxílios",
-        "critério de elegibilidade",
+        "cronograma",
+        "prazos",
         "2026"
-      ]
+      ],
+      "note": "É o cronograma complementar, não o texto integral do edital. O PDF original do edital em portalsba.ufrrj.br estava inacessível fora do campus em novembro de 2026."
     },
     {
       "id": "biblioteca-guia-2025",
