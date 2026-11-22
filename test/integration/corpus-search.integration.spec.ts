@@ -153,6 +153,8 @@ describe("CorpusSearchService — PostgreSQL e pgvector reais", () => {
   });
 
   it("exclui documentos sem embeddings completos ou com modelo incompatível sem chamar provedor", async () => {
+    // Isole as publicações do teste anterior, preservando os dados até o afterAll.
+    await prisma.document.updateMany({ where: { id: { in: documentIds } }, data: { activeProcessingRunId: null } });
     const unindexedId = await createDocument("nao-indexado");
     const unindexed = await createVersion(unindexedId, "Processado mas não indexado", [1, 0], false);
     await prisma.document.update({
