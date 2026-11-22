@@ -1,6 +1,6 @@
 # MCP — contrato de ferramentas do TCC (primeiro incremento)
 
-**Status:** handlers de negócio, SDK oficial MCP TypeScript v2, transporte stdio e testes de protocolo publicados em 21/11/2026. Aguardando validação local e CI antes de concluir o servidor.
+**Status:** MCP SDK TypeScript v2, transporte stdio e ferramentas aprovados na CI em 21/11/2026: 61 unitários, 12 integração e 2 E2E. Validação manual com host externo continua no TCC-16.
 
 ## Motivação arquitetural
 
@@ -70,7 +70,7 @@ O processo usa `stdout` **somente para o protocolo MCP JSON-RPC**; logs/falhas d
 
 `test/e2e/mcp.e2e.spec.ts` inicia **o processo real** `node dist/mcp/main.js` via `StdioClientTransport`, realiza `tools/list` e `tools/call get_page` com página de teste no PostgreSQL, e verifica que `search_documents` fica bloqueado quando `MCP_SEARCH_ENABLED=false`. Nunca consome créditos OpenAI.
 
-Os testes de protocolo e stdio devem ser confirmados por execução local/CI. Após essa validação, os critérios mínimos de TCC-13/TCC-14/TCC-15 estarão cobertos para a V0; testes com cliente/agente configurado externamente permanecem no TCC-16.
+Os testes de protocolo e stdio estão **aprovados na CI**. Os critérios mínimos de TCC-13/TCC-14/TCC-15 estão cobertos para a V0; testes com cliente/agente configurado externamente permanecem no TCC-16.
 
 ### Executar localmente
 
@@ -104,7 +104,7 @@ npm run test:integration
 npm run test:e2e
 ```
 
-Esperado: **61 testes unitários, 12 de integração e 2 E2E**. A suite anterior (56/12/1) já estava validada localmente, mas a CI reportou erro de regex UUID nos handlers MCP, corrigido em commit posterior.
+Confirmado na CI: **61 testes unitários, 12 de integração e 2 E2E**. A expressão regular de UUID nos handlers MCP foi corrigida antes da aprovação.
 
 Documentação oficial:
 - https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-server
