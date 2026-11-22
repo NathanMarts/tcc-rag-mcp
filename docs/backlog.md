@@ -25,7 +25,7 @@
 - [x] TCC-13 — MCP Server: SDK oficial TypeScript v2, transporte stdio e processo Nest isolado; build, protocolo e E2E reais aprovados na CI de 21/11/2026.
 - [x] TCC-14 — search_documents: tool MCP registrada com schema Zod, reutiliza busca e fontes verificadas; tools/list, tools/call e validação de argumentos aprovados com cliente SDK; consulta live paga permanece opcional.
 - [x] TCC-15 — get_page: tool MCP registrada, retorna Page.content original, identidade da extração e documento; E2E real stdio + PostgreSQL aprovado na CI.
-- [ ] TCC-16 — Teste com cliente/agente MCP: cliente oficial testado (tools/list e tools/call in-memory, get_page por stdio real); falta configurar host externo e demonstrar uso com agente.
+- [ ] TCC-16 — Teste com cliente/agente MCP: 61 unitários, 12 integração e 2 E2E validados localmente pelo desenvolvedor e CI verde; protocolo SDK/stdio confirmado; próximo passo é demonstrar tools/list e tools/call no Inspector/host externo usando uma página persistida.
 
 ## Épico 5 — Validação
 - [ ] TCC-17 — Corpus público de testes
