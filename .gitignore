@@ -13,3 +13,6 @@ storage/
 # Test outputs
 .test-results/
 *.tsbuildinfo
+
+# Live evaluation outputs (contain query metadata and internal IDs)
+evaluation/results/
