@@ -36,6 +36,12 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 ## Evoluções após a V0
 Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações experimentais e aprofundamento da escrita acadêmica.
 
+## Backoffice local (gestão de PDFs)
+
+Nova interface para fazer upload, acompanhar extração, chunking e embeddings em tempo real e publicar/despublicar versões (com permissão administrativa). Veja [configuração e limitações de segurança](docs/backoffice.md).
+
+No `.env`, ative `BACKOFFICE_ENABLED=true` e reinicie a API. Depois abra **http://127.0.0.1:3000/backoffice**. A interface é local, sem autenticação; **não exponha o serviço na rede**. Upload automático com embeddings pagos continua exigindo `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; publicação separada continua controlada por `DOCUMENT_ACTIVATION_ENABLED` / `AUTO_PUBLISH_DOCUMENTS`.
+
 ## Processamento automático após upload
 - [Fluxo automático upload → extração → chunks → embeddings → publicação](docs/architecture/automatic-ingestion.md).
 - Ativado somente com `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; para publicar automaticamente no acervo, configure também `AUTO_PUBLISH_DOCUMENTS=true` (laboratório local). Sem isso, o upload mantém o fluxo manual anterior.
@@ -51,7 +57,7 @@ Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações ex
 
 - [Metodologia e conjunto de 12 perguntas do laboratório](evaluation/README.md).
 - Execute `npm run eval:preflight` após `npm run build` para conferir gratuitamente os documentos ativos e as evidências de referência no banco local.
-- Depois de corrigir eventuais inconsistências do gabarito, `npm run eval:run` faz consultas reais com custo na API OpenAI e salva o relatório em `.test-results/retrieval-benchmark.json`. Métricas reais ainda não foram coletadas; o código e as anotações não são resultados experimentais.
+- Depois de corrigir eventuais inconsistências do gabarito, `npm run eval:run` faz consultas reais com custo na API OpenAI e salva o relatório em `.test-results/retrieval-benchmark.json`. Os resultados do benchmark sintético e da comparação pareada entre K=5 e K=10 estão registrados em [evaluation/baseline-v0-2026-11-22.md](evaluation/baseline-v0-2026-11-22.md).
 
 ## Como executar
 1. Configure o arquivo `.env` a partir de `.env.example` (não faça commit de credenciais).
