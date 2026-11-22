@@ -38,8 +38,8 @@
 
 ## Épico 5 — Validação
 - [ ] TCC-17 — Corpus público de testes
-- [ ] TCC-18 — Perguntas e evidências esperadas
-- [ ] TCC-19 — Registro de resultados
+- [ ] TCC-18 — Perguntas e evidências esperadas: conjunto sintético V0 com 12 perguntas e 14 âncoras de evidência versionado em evaluation/benchmark-v0.json; **preflight no PostgreSQL local e revisão humana das âncoras ainda pendentes**. Não confundir com corpus público real.
+- [ ] TCC-19 — Registro de resultados: código de Recall@5 (macro/micro), MRR@5 e Hit Rate@5, testes unitários, runner com preflight gratuito e execução paga explícita, relatório com IDs de versões e rankings; **falta realizar experimento live e registrar valores medidos**.
 - [ ] TCC-20 — Demonstração ao orientador
 
 ## Épico 6 — Qualidade e CI
