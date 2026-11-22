@@ -1,7 +1,6 @@
-import { Controller, Get, Header, Res, ServiceUnavailableException } from "@nestjs/common";
+import { Controller, Get, Header, ServiceUnavailableException } from "@nestjs/common";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { Response } from "express";
 import { BackofficeService } from "./backoffice.service.js";
 
 @Controller("backoffice")
@@ -18,10 +17,10 @@ export class BackofficeController {
 
   @Get()
   @Header("Cache-Control", "no-store")
-  async page(@Res() response: Response): Promise<void> {
+  @Header("Content-Type", "text/html; charset=utf-8")
+  async page(): Promise<string> {
     this.ensureEnabled();
-    const content = await readFile(resolve(process.cwd(), "public/backoffice.html"), "utf8");
-    response.type("html").send(content);
+    return readFile(resolve(process.cwd(), "public/backoffice.html"), "utf8");
   }
 
   @Get("api/overview")
