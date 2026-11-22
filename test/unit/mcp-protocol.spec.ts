@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createMcpServer } from "../../src/mcp/mcp-server.js";
 
-const processingRunId = "94ec058b-0737-4f0e-a57d-f930c6211135";
 const pageId = "44ac058b-0737-4f0e-a57d-f930c6211155";
 
 describe("MCP protocol: tools/list and tools/call", () => {
@@ -16,7 +15,7 @@ describe("MCP protocol: tools/list and tools/call", () => {
   beforeEach(async () => {
     handlers = {
       searchDocuments: vi.fn().mockResolvedValue({
-        processingRunId,
+        searchedDocuments: 1,
         query: "edital",
         results: [{
           chunkId: "chunk-fake",
@@ -48,7 +47,8 @@ describe("MCP protocol: tools/list and tools/call", () => {
     expect(result.tools.map((tool) => tool.name).sort())
       .toEqual(["get_page", "search_documents"]);
     const search = result.tools.find((tool) => tool.name === "search_documents")!;
-    expect(search.inputSchema.required).toEqual(expect.arrayContaining(["processingRunId", "query"]));
+    expect(search.inputSchema.required).toEqual(["query"]);
+    expect(search.inputSchema.properties).not.toHaveProperty("processingRunId");
     expect(search.inputSchema.properties).toHaveProperty("limit");
     const page = result.tools.find((tool) => tool.name === "get_page")!;
     expect(page.inputSchema.required).toContain("pageId");
@@ -57,12 +57,12 @@ describe("MCP protocol: tools/list and tools/call", () => {
   it("tools/call encaminha search_documents e preserva dados e fonte", async () => {
     const response = await client.callTool({
       name: "search_documents",
-      arguments: { processingRunId, query: "edital", limit: 2 },
+      arguments: { query: "edital", limit: 2 },
     });
     expect(response.isError).not.toBe(true);
     expect(handlers.searchDocuments).toHaveBeenCalledOnce();
     expect(handlers.searchDocuments).toHaveBeenCalledWith({
-      processingRunId, query: "edital", limit: 2,
+      query: "edital", limit: 2,
     });
     const content = response.content[0];
     expect(content.type).toBe("text");
@@ -90,7 +90,7 @@ describe("MCP protocol: tools/list and tools/call", () => {
   it("rejeita argumentos inválidos antes dos handlers", async () => {
     const result = await client.callTool({
       name: "search_documents",
-      arguments: { processingRunId: "not-a-uuid", query: "edital" },
+      arguments: { query: "" },
     });
     expect(result.isError).toBe(true);
     expect(handlers.searchDocuments).not.toHaveBeenCalled();
