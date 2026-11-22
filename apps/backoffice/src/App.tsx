@@ -12,13 +12,14 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { api, type Document as CorpusDocument, type Overview } from "@/lib/api";
 
-type Filter = "all" | "indexed" | "published" | "pending" | "failed";
+type Filter = "all" | "indexed" | "published" | "awaiting" | "processing" | "failed";
 type Notice = { message: string; error?: boolean };
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "Todos" },
   { id: "indexed", label: "Indexados" },
   { id: "published", label: "Publicados" },
-  { id: "pending", label: "Pendentes" },
+  { id: "awaiting", label: "Aguardando" },
+  { id: "processing", label: "Processando" },
   { id: "failed", label: "Erros" },
 ];
 
@@ -41,6 +42,7 @@ function stateBadge(doc: CorpusDocument) {
   if (doc.state === "EMBEDDING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Embeddings</Badge>;
   if (doc.state === "CHUNKING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Chunking</Badge>;
   if (doc.state === "EXTRACTING") return <Badge variant="warning"><LoaderCircle className="size-3 animate-spin" /> Extraindo</Badge>;
+  if (doc.state === "QUEUED") return <Badge variant="secondary"><Clock3 className="size-3" /> Na fila</Badge>;
   return <Badge variant="secondary"><Clock3 className="size-3" /> Aguardando</Badge>;
 }
 
@@ -230,7 +232,8 @@ export default function App() {
     if (!doc.filename.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR"))) return false;
     if (filter === "indexed") return doc.indexed;
     if (filter === "published") return Boolean(doc.activeProcessingRunId);
-    if (filter === "pending") return !doc.indexed && doc.state !== "FAILED";
+    if (filter === "awaiting") return doc.state === "AWAITING";
+    if (filter === "processing") return ["QUEUED", "EXTRACTING", "CHUNKING", "EMBEDDING"].includes(doc.state);
     if (filter === "failed") return doc.state === "FAILED";
     return true;
   });
@@ -266,11 +269,12 @@ export default function App() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+      <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
         <Metric label="Documentos" value={data?.total ?? "—"} detail="Registros cadastrados" icon={FolderOpen} />
         <Metric label="Indexados" value={data?.indexed ?? "—"} detail="Embeddings completos" icon={Database} emphasize />
         <Metric label="Publicados" value={data?.published ?? "—"} detail="No acervo MCP" icon={BookOpenCheck} />
-        <Metric label="Pendentes" value={data?.pending ?? "—"} detail="Em processamento" icon={Activity} />
+        <Metric label="Aguardando" value={data?.awaiting ?? "—"} detail="Sem execução em andamento" icon={Clock3} />
+        <Metric label="Processando" value={data?.processing ?? "—"} detail="Em fila ou execução" icon={Activity} />
       </div>
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
