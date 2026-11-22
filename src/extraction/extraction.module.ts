@@ -7,5 +7,6 @@ import { ExtractionService } from "./extraction.service.js";
   imports: [QueueModule],
   controllers: [ExtractionController],
   providers: [ExtractionService],
+  exports: [ExtractionService],
 })
 export class ExtractionModule {}
