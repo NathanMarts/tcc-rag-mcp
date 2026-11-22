@@ -1,4 +1,4 @@
-export type PipelineState = "FAILED" | "INDEXED" | "EMBEDDING" | "CHUNKING" | "EXTRACTING" | "UPLOADED";
+export type PipelineState = "FAILED" | "INDEXED" | "EMBEDDING" | "CHUNKING" | "EXTRACTING" | "QUEUED" | "AWAITING";
 export interface Extraction {
   id: string;
   status: string;
@@ -38,6 +38,8 @@ export interface Overview {
   indexed: number;
   published: number;
   pending: number;
+  awaiting: number;
+  processing: number;
   failed: number;
   documents: Document[];
 }
