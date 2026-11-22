@@ -44,6 +44,82 @@ export interface Overview {
   documents: Document[];
 }
 
+
+export interface ExtractionVersion {
+  id: string;
+  status: string;
+  extractorName: string;
+  extractorVersion: string;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+  pageCount: number;
+  truncatedProcessingHistory: boolean;
+  processings: ProcessingVersion[];
+}
+export interface ProcessingVersion {
+  id: string;
+  status: string;
+  chunkingStrategy: string;
+  strategyVersion: string;
+  chunkSize: number;
+  chunkOverlap: number;
+  chunkUnit: string;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+  chunkCount: number;
+  embeddingsStored: number;
+}
+export interface DocumentDetails {
+  id: string;
+  title: string;
+  filename: string;
+  sourceUrl: string | null;
+  sha256: string;
+  sizeBytes: string;
+  createdAt: string;
+  activeProcessingRunId: string | null;
+  embeddingModel: {
+    provider: string;
+    modelName: string;
+    dimensions: number;
+    configHash: string;
+  };
+  truncatedExtractionHistory: boolean;
+  extractions: ExtractionVersion[];
+}
+export interface Paginated<T> {
+  page: number;
+  pageSize: number;
+  total: number;
+  items: T[];
+}
+export interface ExtractedPage {
+  id: string;
+  number: number;
+  content: string;
+  contentHash: string | null;
+}
+export interface ChunkSource {
+  pageId: string;
+  pageNumber: number;
+  spanIndex: number;
+  pageStartOffset: number;
+  pageEndOffset: number;
+  chunkStartOffset: number;
+  chunkEndOffset: number;
+}
+export interface InspectChunk {
+  id: string;
+  chunkIndex: number;
+  content: string;
+  indexed: boolean;
+  sources: ChunkSource[];
+}
+
 export async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   if (!response.ok) {
