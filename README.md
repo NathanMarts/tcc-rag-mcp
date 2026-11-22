@@ -2,7 +2,7 @@
 
 Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e recuperação semântica de informações em PDFs públicos institucionais da UFRRJ, com integração a agentes por **Model Context Protocol (MCP)**.
 
-**Estado:** arquitetura inicial documentada; implementação ainda não iniciada.  
+**Estado:** implementação funcional da V0; ingestão, extração, chunking, embeddings, busca semântica e ferramentas MCP testados localmente. Integração com agente externo em validação.  
 **Meta da V0:** 31/12/2026.
 
 ## Escopo da V0
@@ -32,7 +32,14 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações experimentais e aprofundamento da escrita acadêmica.
 
 ## Como executar
-Ainda não há aplicação executável. Instruções de instalação e execução serão documentadas conforme a implementação avançar.
+1. Configure o arquivo `.env` a partir de `.env.example` (não faça commit de credenciais).
+2. Inicie PostgreSQL/pgvector e Redis: `docker compose up -d`.
+3. Instale dependências e compile: `npm ci` e `npm run build`.
+4. API HTTP: `npm run start`. Worker: `npm run start:worker` (terminal separado).
+5. MCP local: `npm run start:mcp` com `MCP_TOOLS_ENABLED=true`; habilite `MCP_SEARCH_ENABLED=true` apenas para testes de busca com custo de API.
+6. [Demonstração com agente Copilot no VS Code](docs/mcp-agent-demo.md) usando a configuração portável [`.mcp.json`](.mcp.json) na raiz do projeto.
+
+A busca semântica exige `OPENAI_API_KEY` no `.env` e uma `ProcessingRun` completamente indexada.
 
 ## Autor
 Nathan Martins
