@@ -1,7 +1,7 @@
 # Benchmark real da UFRRJ — V0 (rascunho de gabarito)
 
 Este experimento **não é o benchmark sintético**. O arquivo
-[`benchmark-real-v1.json`](benchmark-real-v1.json) contém **26 perguntas candidatas e 28 evidências**
+[`benchmark-real-v1.json`](benchmark-real-v1.json) contém **26 perguntas candidatas e 29 evidências**
 sobre os cinco PDFs públicos da UFRRJ. Há perguntas factuais, tabulares e uma comparativa
 entre o Regulamento da Graduação de 2023 e a Deliberação 522/2025.
 
