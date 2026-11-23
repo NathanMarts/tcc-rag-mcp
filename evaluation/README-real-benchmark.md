@@ -5,7 +5,7 @@ Este experimento **não é o benchmark sintético**. O arquivo
 sobre os cinco PDFs públicos da UFRRJ. Há perguntas factuais, tabulares e uma comparativa
 entre o Regulamento da Graduação de 2023 e a Deliberação 522/2025.
 
-**Situação em 23/11/2026:** o preflight local **passou** para a versão 0.1.1-draft (cinco índices, 26 perguntas, 29 evidências). Uma inspeção visual assistida dos PDFs oficiais confirmou as respostas esperadas; a versão **0.1.2-draft** ajusta os enunciados D03/D04 e a âncora R04. **Falta executar novo preflight da versão 0.1.2-draft e obter validação humana independente.** Não publicar métricas ou tratar o arquivo como gabarito validado antes dessas etapas. Detalhes em [revisão assistida](revisao-benchmark-real-2026-11-22.md).
+**Situação em 23/11/2026:** o preflight local **passou** para a versão 0.1.1-draft (cinco índices, 26 perguntas, 29 evidências). Uma inspeção visual assistida dos PDFs oficiais confirmou as respostas esperadas; a versão **0.1.2-draft** ajusta os enunciados D03/D04 e a âncora R04. **O preflight local da versão 0.1.2-draft também passou (23/11/2026, 29/29 âncoras; SHA-256 `7d7f3bc5c1df26067e3364043f27818d7a9f3d9ad536a800eb4b8e1b3a3d1c8c`). Falta a validação humana independente.** Não publicar métricas ou tratar o arquivo como gabarito validado antes dessas etapas. Detalhes em [revisão assistida](revisao-benchmark-real-2026-11-22.md).
 
 ## Proteção da linha de base e do corpus
 
