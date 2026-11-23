@@ -224,7 +224,8 @@ async function main(): Promise<void> {
     const snapshot = pinned.map(({ filename, documentId, sha256, processingRunId, extractionRunId, chunkCount }) =>
       ({ filename, documentId, sha256, processingRunId, extractionRunId, chunkCount }));
     const goldCount = dataset.questions.reduce((n, q) => n + q.relevant.length, 0);
-    console.log(`Preflight OK: ${pinned.length} PDFs reais, ${dataset.questions.length} perguntas, ${goldCount} evidências candidatas e 521 chunks.`);
+    const evidenceStatus = dataset.reviewStatus === "reviewed" ? "evidências aprovadas" : "evidências candidatas";
+    console.log(`Preflight OK: ${pinned.length} PDFs reais, ${dataset.questions.length} perguntas, ${goldCount} ${evidenceStatus} e 521 chunks.`);
     console.log(`SHA-256 do benchmark: ${datasetHash}`);
     console.log(JSON.stringify(snapshot, null, 2));
     console.log(`Status de revisão humana: ${dataset.reviewStatus}`);
