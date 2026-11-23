@@ -1,5 +1,5 @@
 {
-  "version": "0.1.1-draft",
+  "version": "0.1.2-draft",
   "description": "Questões candidatas para avaliação isolada da recuperação semântica no corpus público real da UFRRJ. Rótulos devem passar preflight local e revisão humana antes de resultados acadêmicos.",
   "evaluationUnit": "document+page+evidence-anchor",
   "reviewStatus": "candidate-awaiting-local-preflight-and-human-review",
@@ -254,7 +254,7 @@
     },
     {
       "id": "D03",
-      "query": "Qual modalidade de reintegração se aplica a quem tem mais de dois componentes curriculares pendentes?",
+      "query": "Segundo a regra geral do artigo 4º da Deliberação 522/2025, qual modalidade de reintegração abrange quem tem mais de dois componentes curriculares pendentes?",
       "category": "factual",
       "relevant": [
         {
@@ -266,7 +266,7 @@
     },
     {
       "id": "D04",
-      "query": "Qual modalidade de reintegração se aplica a quem tem até dois componentes curriculares pendentes?",
+      "query": "Segundo a regra geral do artigo 5º da Deliberação 522/2025, qual modalidade de reintegração abrange quem tem até dois componentes curriculares pendentes?",
       "category": "factual",
       "relevant": [
         {
@@ -332,7 +332,7 @@
         {
           "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
           "pageNumber": 30,
-          "anchor": "média final igual ou superior a 5,0"
+          "anchor": "São condições de aprovação a obtenção de média final igual ou superior a 5,0"
         }
       ]
     },
@@ -370,6 +370,8 @@
     "Fontes: cinco PDFs oficiais no manifesto do corpus, revisados por páginas em 22/11/2026.",
     "Página 1 do regulamento é uma capa sem texto extraído; primeira página textual do regulamento é a página 2.",
     "A ordem de leitura da página 2 do guia está alterada por colunas e hifenização; não confundir presença de rótulo na página com recuperação do trecho integral no chunk.",
-    "Uma âncora repetida em outro chunk pode gerar hits parciais; o protocolo exige julgamento independente dos rótulos."
+    "Uma âncora repetida em outro chunk pode gerar hits parciais; o protocolo exige julgamento independente dos rótulos.",
+    "D03/D04 tratam da classificação geral dos arts. 4º e 5º: conferir as exceções do art. 7º antes de responder a casos concretos.",
+    "R04 usa o art. 113, que aborda conjuntamente média final mínima e frequência presencial. Não confundir com a prova opcional do art. 111."
   ]
 }
