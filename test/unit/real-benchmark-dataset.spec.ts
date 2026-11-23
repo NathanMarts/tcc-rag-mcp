@@ -28,7 +28,7 @@ const inspection = readFileSync(
   resolve("evaluation/real-corpus-inspection-2026-11-22.md"), "utf8",
 );
 
-describe("Benchmark real: integridade do dataset candidato", () => {
+describe("Benchmark real: integridade do gabarito aprovado", () => {
   it("fixa cinco documentos únicos com hashes SHA-256 idênticos aos do relatório de inspeção", () => {
     expect(benchmark.expectedCorpus).toHaveLength(5);
     expect(new Set(benchmark.expectedCorpus.map((doc) => doc.filename)).size).toBe(5);
@@ -44,8 +44,8 @@ describe("Benchmark real: integridade do dataset candidato", () => {
     }
   });
 
-  it("mantém questões candidatas rastreáveis sem considerá-las revisadas", () => {
-    expect(benchmark.reviewStatus).toBe("candidate-awaiting-local-preflight-and-human-review");
+  it("mantém questões rastreáveis com aprovação explícita do pesquisador", () => {
+    expect(benchmark.reviewStatus).toBe("reviewed");
     expect(benchmark.questions).toHaveLength(26);
     expect(new Set(benchmark.questions.map((q) => q.id)).size).toBe(26);
     const known = new Set(benchmark.expectedCorpus.map((d) => d.filename));
