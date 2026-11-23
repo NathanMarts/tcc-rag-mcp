@@ -23,6 +23,10 @@ O comando `npm run eval:real:run` é pago e fica bloqueado enquanto o gabarito
 não tiver sido revisado (`reviewStatus: "reviewed"`). Nenhuma métrica real
 foi obtida antecipadamente.
 
+### Primeira execução real em 23/11/2026
+
+A primeira execução controlada do corpus real foi concluída com 26 perguntas, 29 evidências anotadas e cinco PDFs indexados. Macro Recall@5 **0,8077**, MRR@5 **0,5929**, Macro Recall@10 **0,8462** e MRR@10 **0,5984**. Esses resultados são **distintos** dos do corpus sintético. Consulte [linha de base real com protocolo, hashes e falhas](baseline-real-v0-2026-11-23.md). A inspeção sem custo dos chunks e das falhas está disponível em `npm run eval:real:diagnose` (exige relatório local gerado pela execução anterior).
+
 ## Perguntas de pesquisa
 
 Quão bem o mecanismo de busca semântica recupera **evidências verificáveis** do acervo documental? Esta avaliação mede **recuperação**, não a correção de respostas do Copilot, capacidade de esclarecimento ou veracidade da fonte.
