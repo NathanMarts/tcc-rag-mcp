@@ -37,7 +37,7 @@ describe("Benchmark real: integridade do dataset candidato", () => {
       const row = inspection.split("\n").find((line) =>
         line.includes(`| \`${doc.filename}\` |`));
       expect(row, `Arquivo não encontrado no relatório: ${doc.filename}`).toBeDefined();
-      const sourceHash = row?.match(/\`([0-9a-f]{64})\`/)?.[1];
+      const sourceHash = row?.match(/`([0-9a-f]{64})`/)?.[1];
       expect(doc.sha256, `Hash divergente em ${doc.filename}`).toBe(sourceHash);
       expect(doc.pages).toBeGreaterThan(0);
       expect(doc.chunks).toBeGreaterThan(0);
