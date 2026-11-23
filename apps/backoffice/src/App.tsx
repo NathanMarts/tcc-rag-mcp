@@ -5,6 +5,11 @@ import {
   Search, ServerCog, ShieldCheck, Upload, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -15,6 +20,10 @@ import { api, type Document as CorpusDocument, type Overview } from "@/lib/api";
 
 type Filter = "all" | "indexed" | "published" | "awaiting" | "processing" | "failed";
 type Notice = { message: string; error?: boolean };
+type DocumentAction = "process" | "publish" | "unpublish";
+type PendingConfirmation =
+  | { type: "upload"; file: File; duplicate: boolean; automatic: boolean }
+  | { type: "document"; kind: DocumentAction; doc: CorpusDocument };
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "Todos" },
   { id: "indexed", label: "Indexados" },
@@ -52,7 +61,7 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }
   canPublish: boolean;
   canProcess: boolean;
   busy: boolean;
-  onAction: (kind: "process" | "publish" | "unpublish", doc: CorpusDocument) => void;
+  onAction: (kind: DocumentAction, doc: CorpusDocument) => void;
   onInspect: (documentId: string) => void;
 }) {
   const extraction = doc.extraction;
@@ -94,7 +103,7 @@ function DocumentCard({ doc, canPublish, canProcess, busy, onAction, onInspect }
             onClick={() => onAction("unpublish", doc)}>Despublicar</Button>}
         </div>
       </div>
-      {error && <div role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-900">{error}</div>}
+      {error && <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>}
       <div className="mt-3 flex items-center justify-end">
         <button type="button" title="Copiar ID do documento" className="font-mono text-[10px] text-[#59616d] transition-colors hover:text-[#d64710]"
           onClick={() => void navigator.clipboard.writeText(doc.id).catch(() => undefined)}>
@@ -128,6 +137,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [pending, setPending] = useState<PendingConfirmation | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const inFlight = useRef(false);
@@ -152,41 +162,46 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [refresh]);
 
-  async function upload(file: File | undefined) {
-    if (!file || busy) return;
+  function requestUpload(file: File | undefined) {
+    if (!file || busy || pending) return;
     if (!file.name.toLowerCase().endsWith(".pdf") || file.size === 0 || file.size > 15 * 1_024 * 1_024) {
-      setNotice({ message: "Selecione um PDF válido com até 15 MB.", error: true }); return;
+      setNotice({ message: "Selecione um PDF válido com até 15 MB.", error: true });
+      return;
     }
-    if (data?.documents.some((d) => d.filename === file.name)
-      && !window.confirm("Já existe um documento com esse nome. Enviar novamente criará uma cópia. Continuar?")) return;
-    if (data?.capabilities.automaticUpload
-      && !window.confirm(`Enviar ${file.name} e iniciar processamento? A geração de embeddings usa créditos OpenAI.`)) return;
+    const duplicate = Boolean(data?.documents.some((doc) => doc.filename === file.name));
+    const automatic = Boolean(data?.capabilities.automaticUpload);
+    if (duplicate || automatic) {
+      // One confirmation presents BOTH warnings when the file is a duplicate and auto-processing is enabled.
+      setPending({ type: "upload", file, duplicate, automatic });
+      return;
+    }
+    void performUpload(file, automatic);
+  }
+
+  async function performUpload(file: File, automatic: boolean) {
     setBusy(true);
     setNotice({ message: `Enviando ${file.name}...` });
     try {
       const form = new FormData();
       form.append("file", file);
       await api<unknown>("/documents", { method: "POST", body: form });
-      setNotice({ message: data?.capabilities.automaticUpload
+      setNotice({ message: automatic
         ? `Upload de ${file.name} concluído. Pipeline enfileirado.`
         : `Upload de ${file.name} concluído. Processamento automático desabilitado.` });
     } catch (error) {
       setNotice({ message: error instanceof Error ? error.message : String(error), error: true });
     } finally {
-      if (fileRef.current) fileRef.current.value = "";
       setBusy(false);
       void refresh();
     }
   }
 
-  async function documentAction(kind: "process" | "publish" | "unpublish", doc: CorpusDocument) {
-    if (busy) return;
-    const messages = {
-      process: "Processar este PDF? Gerar embeddings pode consumir créditos OpenAI.",
-      publish: "Publicar esta versão no MCP? Isso altera o conjunto pesquisável e pode afetar o benchmark sintético.",
-      unpublish: "Despublicar este documento? Os chunks e embeddings serão mantidos.",
-    };
-    if (!window.confirm(messages[kind])) return;
+  function requestDocumentAction(kind: DocumentAction, doc: CorpusDocument) {
+    if (busy || pending) return;
+    setPending({ type: "document", kind, doc });
+  }
+
+  async function performDocumentAction(kind: DocumentAction, doc: CorpusDocument) {
     setBusy(true);
     try {
       if (kind === "process") {
@@ -208,6 +223,38 @@ export default function App() {
       void refresh();
     }
   }
+
+  function confirmPending() {
+    if (!pending || busy) return;
+    const next = pending;
+    setPending(null);
+    if (next.type === "upload") {
+      void performUpload(next.file, next.automatic);
+    } else {
+      void performDocumentAction(next.kind, next.doc);
+    }
+  }
+
+  const confirmation = pending?.type === "upload" ? {
+    title: pending.duplicate ? "Enviar outro PDF com o mesmo nome?" : "Confirmar upload e processamento",
+    description: [
+      `Arquivo: ${pending.file.name}.`,
+      pending.duplicate ? "Já existe um documento com esse nome. O envio criará uma cópia." : "",
+      pending.automatic ? "O processamento automático será iniciado e a geração de embeddings consome créditos da API OpenAI." : "",
+    ].filter(Boolean).join(" "),
+    action: "Enviar PDF",
+    destructive: false,
+  } : pending?.type === "document" ? {
+    title: pending.kind === "process" ? "Iniciar processamento?" :
+      pending.kind === "publish" ? "Publicar documento no MCP?" : "Despublicar documento do MCP?",
+    description: `Documento: ${pending.doc.filename}. ${pending.kind === "process"
+      ? "Gerar embeddings pode consumir créditos da API OpenAI."
+      : pending.kind === "publish"
+        ? "Isso altera o conjunto pesquisável e pode afetar o benchmark sintético."
+        : "Este documento deixará de aparecer nas buscas do MCP. Os chunks e embeddings serão mantidos."}`,
+    action: pending.kind === "process" ? "Processar" : pending.kind === "publish" ? "Publicar" : "Despublicar",
+    destructive: pending.kind === "unpublish",
+  } : null;
 
   const documents = (data?.documents ?? []).filter((doc) => {
     if (!doc.filename.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR"))) return false;
@@ -279,7 +326,7 @@ export default function App() {
             onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); fileRef.current?.click(); } }}
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
-            onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
+            onDrop={(event) => { event.preventDefault(); setDragging(false); requestUpload(event.dataTransfer.files[0]); }}>
             <div className="flex min-w-0 items-center gap-3">
               <img src="/backoffice/assets/pdf-document.png" alt="" className="size-14 shrink-0 object-contain" />
               <div className="min-w-0">
@@ -293,14 +340,15 @@ export default function App() {
               {busy ? <LoaderCircle className="animate-spin" /> : <Upload />} Selecionar PDF
             </Button>
             <input ref={fileRef} type="file" accept=".pdf,application/pdf" className="hidden" aria-label="Arquivo PDF"
-              onChange={(event) => void upload(event.target.files?.[0])} />
+              onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; requestUpload(file); }} />
           </div>
         </div>
       </section>
-      {notice && <div role={notice.error ? "alert" : "status"} className={cn("mt-4 flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-xs",
-        notice.error ? "border-rose-800/60 bg-rose-950/40 text-rose-200" : "border-orange-700/50 bg-orange-950/25 text-orange-200")}>
-        <span>{notice.message}</span><button aria-label="Fechar aviso" onClick={() => setNotice(null)}><X className="size-4" /></button>
-      </div>}
+      {notice && <Alert variant={notice.error ? "destructive" : "default"} className="mt-4 pr-12">
+        <AlertDescription>{notice.message}</AlertDescription>
+        <button type="button" aria-label="Fechar aviso" className="absolute right-3 top-3 rounded-md p-1 hover:bg-white/10"
+          onClick={() => setNotice(null)}><X className="size-4" /></button>
+      </Alert>}
 
       <section className="mt-11" aria-label="Documentos cadastrados">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -328,7 +376,7 @@ export default function App() {
             documents.length ? documents.map((doc) => <DocumentCard key={doc.id} doc={doc}
               canPublish={data.capabilities.canPublish}
               canProcess={data.capabilities.automaticUpload}
-              busy={busy} onAction={(kind, document) => void documentAction(kind, document)}
+              busy={busy} onAction={requestDocumentAction}
               onInspect={setSelectedId} />) :
               <Card><CardContent className="flex flex-col items-center py-12 text-center text-muted-foreground">
                 <ArrowDownToLine className="mb-3 size-6 opacity-60" />
@@ -343,5 +391,21 @@ export default function App() {
       </footer>
       </>}
     </main>
+    <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open && !busy) setPending(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{confirmation?.title}</AlertDialogTitle>
+          <AlertDialogDescription>{confirmation?.description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
+          <AlertDialogAction disabled={busy}
+            className={cn(confirmation?.destructive && "border border-red-900/60 bg-red-950/70 text-red-100 hover:bg-red-900/60")}
+            onClick={confirmPending}>
+            {confirmation?.action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>;
 }
