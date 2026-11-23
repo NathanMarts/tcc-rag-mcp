@@ -17,6 +17,8 @@ interface CandidateQuestion {
 
 interface RealBenchmark {
   reviewStatus: string;
+  reviewedAt: string;
+  reviewedByRole: string;
   expectedCorpus: CorpusDocument[];
   questions: CandidateQuestion[];
 }
@@ -46,6 +48,8 @@ describe("Benchmark real: integridade do gabarito aprovado", () => {
 
   it("mantém questões rastreáveis com aprovação explícita do pesquisador", () => {
     expect(benchmark.reviewStatus).toBe("reviewed");
+    expect(benchmark.reviewedAt).toBe("2026-11-23");
+    expect(benchmark.reviewedByRole).toBe("pesquisador responsável pelo TCC");
     expect(benchmark.questions).toHaveLength(26);
     expect(new Set(benchmark.questions.map((q) => q.id)).size).toBe(26);
     const known = new Set(benchmark.expectedCorpus.map((d) => d.filename));
