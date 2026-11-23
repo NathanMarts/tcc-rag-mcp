@@ -26,7 +26,7 @@
     },
     {
       "filename": "ufrrj_cronograma_auxilios_2026.pdf",
-      "sha256": "e43eb6ec925334d425ab9d69b7a88848eb2cd67eb13c5e68fe9d91c6ee8",
+      "sha256": "e43eb6ec925334d425ab9d69b7a88848eb2d2eb8cd67eb13c5e68fe9d91c6ee8",
       "pages": 1,
       "chunks": 5
     },
@@ -290,7 +290,7 @@
       "relevant": [
         {
           "documentFilename": "ufrrj_regulamento_graduacao_2023.pdf",
-          "pageNumber": 12,
+          "pageNumber": 2,
           "anchor": "Este Regulamento normatiza a organização acadêmica"
         }
       ]
