@@ -1,6 +1,6 @@
 # Revisão assistida dos rótulos do benchmark real — 22/11/2026
 
-**Estado atualizado em 23/11/2026:** o usuário executou e aprovou o preflight local da versão **0.1.1-draft** (5 PDFs, 26 perguntas, 29 evidências, 521 chunks). A inspeção visual de páginas oficiais confirmou o conteúdo semântico proposto para as 26 questões; ao revisar a precisão do rótulo, foram feitos ajustes na versão **0.1.2-draft** para D03, D04 e R04. **O preflight 0.1.2-draft também foi aprovado em 23/11/2026, conforme registro abaixo; falta apenas a aprovação humana do gabarito antes de qualquer medição.** Essa verificação automática comprova a presença das
+**Estado atualizado em 23/11/2026:** o usuário executou e aprovou o preflight local da versão **0.1.1-draft** (5 PDFs, 26 perguntas, 29 evidências, 521 chunks). A inspeção visual de páginas oficiais confirmou o conteúdo semântico proposto para as 26 questões; ao revisar a precisão do rótulo, foram feitos ajustes na versão **0.1.2-draft** para D03, D04 e R04. **O preflight 0.1.2-draft também foi aprovado em 23/11/2026; o pesquisador aprovou o gabarito em 23/11/2026 e o estado foi alterado para `reviewed`.** Essa verificação automática comprova a presença das
 âncoras nas páginas extraídas e integridade da seleção dos índices; **não comprova
 por si só a resposta correta, relação entre células de tabelas ou julgamento humano
 independente**. O SHA-256 do JSON **0.1.1-draft** informado no preflight aprovado foi:
@@ -19,7 +19,7 @@ O usuário executou localmente `npm run eval:real:preflight` na versão **0.1.2-
 | `ufrrj_cronograma_auxilios_2026.pdf` | `9031ae3e-92a3-4364-8fbb-ad81906d6640` | 5 |
 | `ufrrj_deliberacao_522_2025.pdf` | `be51f5fb-d09e-40fb-afdb-265f81b44ba5` | 12 |
 
-**Estado após o preflight:** seleção e presença de todas as âncoras validadas tecnicamente; a revisão assistida do significado das respostas está registrada abaixo. **Aprovação independente do gabarito ainda pendente; `reviewStatus` permanece candidato e não há métricas reais de Recall/MRR.**
+**Estado após o preflight anterior:** seleção e presença de todas as âncoras validadas tecnicamente. O pesquisador responsável **aprovou explicitamente o gabarito em 23/11/2026**, após revisão assistida; o JSON foi atualizado para `version: 0.1.2` e `reviewStatus: reviewed`. **Não houve revisão cega independente e ainda não há métricas reais de Recall/MRR.** Como a aprovação altera o SHA-256 do JSON, é preciso rodar mais uma vez o preflight para registrar o hash final.
 
 Esta planilha textual é uma **auditoria assistida com os PDFs oficiais**,
 não a revisão independente final. Cada número de página corresponde à página
@@ -60,7 +60,7 @@ física 1-based do PDF, não à paginação impressa do regulamento.
 2. **B04/B05/M02/A02–A05:** uma data ou número solto na página **não assegura a relação com sua linha de tabela**. Registrar uma revisão dos chunks recuperados na análise de falhas, principalmente na página 2 do Guia, cujas colunas ficaram fora de ordem na extração.
 3. **D03/D04:** perguntas atualizadas para citar os respectivos **arts. 4º e 5º** e a regra geral. A classificação não substitui análise de **casos específicos do art. 7º**. Conferir na avaliação de chunks se o contexto permite vincular modalidade e quantidade.
 4. **R05/X01:** deixar claro que a Deliberação 522/2025 aprova novos procedimentos e altera o Regulamento; não misturar redação antiga com a norma posterior sem qualificar a data.
-5. **Novo preflight:** a versão 0.1.2-draft já passou no banco local (29/29 âncoras). Ainda falta **aprovação humana independente** das 26 respostas propostas (não confundir com a inspeção assistida aqui registrada) e então alterar `reviewStatus` para `reviewed` em `benchmark-real-v1.json`. A medição `npm run eval:real:run` exige esse estado e usa embeddings de consultas pagos.
+5. **Aprovação:** o pesquisador responsável aprovou explicitamente o conjunto em 23/11/2026. **A aprovação do autor não constitui revisão cega independente**; reportar essa limitação no TCC. `reviewStatus` já é `reviewed`. Executar o preflight uma última vez para registrar o SHA-256 final após a mudança de metadados. Só então executar conscientemente `npm run eval:real:run`, que gera embeddings de consultas pagos.
 
 ## Fontes oficiais inspecionadas
 
@@ -82,3 +82,9 @@ Dois achados precisam constar da análise de falhas:
 - No Regulamento, o art. 111 da página física 30 fala da prova opcional; o art. 113, também na mesma página, estabelece as condições gerais de aprovação. A nova âncora de R04 foi escolhida para reduzir ambiguidade.
 
 Também se registram ressalvas de vigência: a Deliberação 522/2025 altera o regulamento em matéria de reintegração. R05 e X01 avaliam comparação histórica e não são orientação jurídica individual.
+
+## Aprovação do gabarito (23/11/2026)
+
+O pesquisador responsável confirmou expressamente **“aprovo”** para as 26 perguntas e 29 evidências, após receber a ficha de revisão semântica e o preflight da versão 0.1.2-draft. O conjunto aprovado preserva nomes de PDFs, páginas, âncoras, hashes de documentos e versões do corpus. A aprovação alterou somente os metadados do JSON (versão, estado, descrição e registro da aprovação), não as 26 perguntas nem as 29 evidências.
+
+**Classificação metodológica:** conjunto de avaliação exploratória revisado pelo autor com assistência técnica; **não** foi submetido a validação independente. A execução de Recall/MRR permanece pendente.
