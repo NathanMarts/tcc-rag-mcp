@@ -1,10 +1,11 @@
 # Revisão assistida dos rótulos do benchmark real — 22/11/2026
 
-**Estado:** preflight local **aprovado** para a versão anterior (26 perguntas, 28 evidências) e 521 chunks. **Após a revisão assistida, o JSON passou a ter 29 evidências; é obrigatório executar novamente o preflight.** Essa verificação automática comprova a presença das
+**Estado atualizado em 23/11/2026:** o usuário executou e aprovou o preflight local da versão **0.1.1-draft** (5 PDFs, 26 perguntas, 29 evidências, 521 chunks). A inspeção visual de páginas oficiais confirmou o conteúdo semântico proposto para as 26 questões; ao revisar a precisão do rótulo, foram feitos ajustes na versão **0.1.2-draft** para D03, D04 e R04. **É necessário reexecutar o preflight para a versão 0.1.2-draft antes de qualquer medição.** Essa verificação automática comprova a presença das
 âncoras nas páginas extraídas e integridade da seleção dos índices; **não comprova
 por si só a resposta correta, relação entre células de tabelas ou julgamento humano
-independente**. O SHA-256 do JSON da versão anterior informado no preflight foi:
-`10d9c41e56dd0119f92ac5b7aea9cbcb68f918da5c2772ef81e89996aea84d70`.
+independente**. O SHA-256 do JSON **0.1.1-draft** informado no preflight aprovado foi:
+`6105bfd430c0ba6b5f641cf15a5a08df4ca966cda50201e47618bb6bc504e0ff`.
+O novo hash da versão 0.1.2-draft será informado no próximo preflight; ainda não houve execução no banco local.
 
 Esta planilha textual é uma **auditoria assistida com os PDFs oficiais**,
 não a revisão independente final. Cada número de página corresponde à página
@@ -17,7 +18,7 @@ física 1-based do PDF, não à paginação impressa do regulamento.
 | B03 | Obra reservada aguarda retirada por **48 horas** | Guia BC, 2 | Confere |
 | B04 | Graduação e CTUR: **2 itens por 7 dias** | Guia BC, 2 | Confere; conferir vínculo entre células da tabela no chunk |
 | B05 | Professores: **4 itens por 30 dias** | Guia BC, 2 | Confere; conferir vínculo entre células da tabela no chunk |
-| M01 | Matrícula OnLine da 1ª fase: **17/07/2026 a 26/07/2026** | Matrículas, 1 | **Rótulo ampliado**: marca título, início e fim; **aguarda novo preflight local** |
+| M01 | Matrícula OnLine da 1ª fase: **17/07/2026 a 26/07/2026** | Matrículas, 1 | **Confirmado**: título, início e fim apareceram no preflight 0.1.1 e na tabela visual |
 | M02 | Re-Matrícula, 2ª fase: termina **05/08/2026** | Matrículas, 2 | Confere; verificar o vínculo com a linha |
 | M03 | Atividades que não formam turmas: **TCCs e Monografias**, entre outras | Matrículas, 2 | Confere |
 | M04 | **Matrícula Extraordinária Inter Campi** | Matrículas, 2 | Confere |
@@ -29,23 +30,23 @@ física 1-based do PDF, não à paginação impressa do regulamento.
 | A05 | Acesso ao RU como bolsista: **15/09/2026** | Auxílios, 1 | Confere |
 | D01 | Revoga a **Deliberação nº 659/2022-SAOC** | Deliberação 522, 1 | Confere |
 | D02 | Modalidades: reintegração **ordinária** e **excepcional** | Deliberação 522, 2 | Confere |
-| D03 | **Ordinária**: matrícula cancelada e mais de 2 componentes restantes, sujeita a requisitos adicionais | Deliberação 522, 2 | Confere; âncora da frase precisa estar no trecho que inclua a modalidade |
-| D04 | **Excepcional**: matrícula cancelada e até 2 componentes restantes, sujeita a requisitos adicionais | Deliberação 522, 2 | Confere; observar também os casos específicos do art. 7º |
+| D03 | **Ordinária**: matrícula cancelada e mais de 2 componentes restantes, sujeita a requisitos adicionais | Deliberação 522, 2 | Conferido visualmente (art. 4º). A pergunta foi restringida à **regra geral**; art. 7º também prevê casos excepcionais |
+| D04 | **Excepcional**: matrícula cancelada e até 2 componentes restantes, sujeita a requisitos adicionais | Deliberação 522, 2 | Conferido visualmente (art. 5º). A pergunta foi restringida à **regra geral**; art. 7º amplia casos específicos |
 | D05 | **Somente uma reintegração por matrícula de graduação** | Deliberação 522, 2 | Confere |
 | R01 | Regulamento normatiza a organização acadêmica dos cursos de graduação | Regulamento 2023, 2 | Confere; p. 2 é a apresentação; o enunciado reaparece no art. 1º, p. 12 |
 | R02 | **PROGRAD** exerce a coordenação geral | Regulamento 2023, 12 | Confere; art. 2º |
 | R03 | Assiduidade em disciplina presencial: frequência **≥ 75%** | Regulamento 2023, 27 | Confere; art. 97 |
-| R04 | Média final para aprovação **≥ 5,0** | Regulamento 2023, 30 | Confere; há disposição similar também na página 29 e frequência mínima como requisito separado |
+| R04 | Condição geral de aprovação: média final **≥ 5,0** e frequência presencial **≥ 75%** | Regulamento 2023, 30 | Conferido visualmente (art. 113). A âncora foi **refinada** para o trecho que se inicia em 'São condições de aprovação', distinguindo-o da regra específica da prova opcional (art. 111); exige novo preflight |
 | R05 | Na redação de 2023, reintegração era aceitação de ex-alunos não diplomados para o mesmo curso, mediante edital e vagas residuais | Regulamento 2023, 39 | Confere como **redação histórica**, não apresentar isoladamente como regra atual |
 | X01 | Comparar a redação do art. 155/2023 com a **nova disciplina da Deliberação 522/2025**, que distingue ordinária e excepcional | Regulamento 2023, 39 + Deliberação 522, 2 | Confere como comparação de textos; **não** inferir vigência integral da versão 2023 |
 
 ## Pendências antes da medição
 
-1. **M01:** foi adicionada a âncora `17/07/2026` (página 1), preservando a data final. **Reexecutar preflight** para validar a terceira âncora; o preflight não avalia relação semântica entre as células.
+1. **M01:** título, início e fim foram confirmados no preflight 0.1.1 e por inspeção visual da página 1. A existência das âncoras não garante que o chunk preserve a relação entre as células.
 2. **B04/B05/M02/A02–A05:** uma data ou número solto na página **não assegura a relação com sua linha de tabela**. Registrar uma revisão dos chunks recuperados na análise de falhas, principalmente na página 2 do Guia, cujas colunas ficaram fora de ordem na extração.
-3. **D03/D04:** as âncoras nominais para “mais de dois” e “até dois” devem ser interpretadas junto com os respectivos **arts. 4º e 5º**, não como números descontextualizados.
+3. **D03/D04:** perguntas atualizadas para citar os respectivos **arts. 4º e 5º** e a regra geral. A classificação não substitui análise de **casos específicos do art. 7º**. Conferir na avaliação de chunks se o contexto permite vincular modalidade e quantidade.
 4. **R05/X01:** deixar claro que a Deliberação 522/2025 aprova novos procedimentos e altera o Regulamento; não misturar redação antiga com a norma posterior sem qualificar a data.
-5. **Revisão independente:** conferir os 26 gabaritos contra o PDF original e documentar eventuais divergências. Somente depois alterar `reviewStatus` para `reviewed` em `benchmark-real-v1.json` e optar por executar `npm run eval:real:run`.
+5. **Novo preflight:** executar com a versão 0.1.2-draft, que atualiza D03/D04 (perguntas) e R04 (âncora). Somente depois de validá-la, realizar **aprovação humana independente** das 26 respostas propostas (não confundir com a inspeção assistida aqui registrada) e então alterar `reviewStatus` para `reviewed` em `benchmark-real-v1.json`. A medição `npm run eval:real:run` exige esse estado e usa embeddings de consultas pagos.
 
 ## Fontes oficiais inspecionadas
 
@@ -57,3 +58,13 @@ física 1-based do PDF, não à paginação impressa do regulamento.
 
 **Cautela metodológica:** este benchmark mede recuperação de evidências textuais
 em chunks, não acurácia de respostas de um agente ou capacidade de abstenção.
+
+## Registro da inspeção visual de fontes oficiais (23/11/2026)
+
+Foram reabertos e conferidos os cinco PDFs oficiais constantes do manifesto do corpus, incluindo as três páginas do calendário de matrículas, o cronograma de auxílios, as duas páginas relevantes da Deliberação 522/2025, a página 2 do Guia da Biblioteca e as páginas físicas 12, 27, 30 e 39 do Regulamento de 2023. As 26 respostas esperadas acima estão coerentes com essas fontes. **Isso é revisão assistida pelo agente, não substitui revisão independente por pesquisador humano.**
+
+Dois achados precisam constar da análise de falhas:
+- No Guia da Biblioteca, os dados de empréstimo estão em uma tabela central da página 2, mas o texto extraído muda a ordem de leitura em colunas. Uma âncora presente na página não garante que o chunk contenha o contexto da linha.
+- No Regulamento, o art. 111 da página física 30 fala da prova opcional; o art. 113, também na mesma página, estabelece as condições gerais de aprovação. A nova âncora de R04 foi escolhida para reduzir ambiguidade.
+
+Também se registram ressalvas de vigência: a Deliberação 522/2025 altera o regulamento em matéria de reintegração. R05 e X01 avaliam comparação histórica e não são orientação jurídica individual.
