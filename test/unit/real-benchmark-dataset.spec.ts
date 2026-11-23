@@ -49,7 +49,7 @@ describe("Benchmark real: integridade do dataset candidato", () => {
     expect(benchmark.questions).toHaveLength(26);
     expect(new Set(benchmark.questions.map((q) => q.id)).size).toBe(26);
     const known = new Set(benchmark.expectedCorpus.map((d) => d.filename));
-    expect(benchmark.questions.reduce((count, q) => count + q.relevant.length, 0)).toBe(28);
+    expect(benchmark.questions.reduce((count, q) => count + q.relevant.length, 0)).toBe(29);
     for (const question of benchmark.questions) {
       expect(question.query.trim().length).toBeGreaterThan(3);
       for (const evidence of question.relevant) {
