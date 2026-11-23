@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, FileSearch, Layers3, LoaderCircle, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api, type DocumentDetails, type ExtractionVersion, type ExtractedPage,
@@ -147,7 +148,7 @@ export function DocumentInspector({ documentId, onBack }: {
     {loading && <Card><CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
       <LoaderCircle className="size-4 animate-spin" /> Consultando versões no PostgreSQL...
     </CardContent></Card>}
-    {error && <div role="alert" className="rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-200">{error}</div>}
+    {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
     {!loading && details && <>
       <Card><CardContent className="grid gap-4 p-5 text-xs sm:grid-cols-2 lg:grid-cols-4">
         <div><p className="text-muted-foreground">Registrado em</p><p className="mt-1 font-medium">{dateTime(details.createdAt)}</p></div>
