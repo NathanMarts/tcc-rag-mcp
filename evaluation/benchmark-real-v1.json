@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-draft",
+  "version": "0.1.1-draft",
   "description": "Questões candidatas para avaliação isolada da recuperação semântica no corpus público real da UFRRJ. Rótulos devem passar preflight local e revisão humana antes de resultados acadêmicos.",
   "evaluationUnit": "document+page+evidence-anchor",
   "reviewStatus": "candidate-awaiting-local-preflight-and-human-review",
@@ -107,6 +107,11 @@
           "documentFilename": "ufrrj_matriculas_2026_2.pdf",
           "pageNumber": 1,
           "anchor": "Matrícula OnLine"
+        },
+        {
+          "documentFilename": "ufrrj_matriculas_2026_2.pdf",
+          "pageNumber": 1,
+          "anchor": "17/07/2026"
         },
         {
           "documentFilename": "ufrrj_matriculas_2026_2.pdf",
