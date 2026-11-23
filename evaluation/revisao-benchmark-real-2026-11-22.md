@@ -1,10 +1,9 @@
 # Revisão assistida dos rótulos do benchmark real — 22/11/2026
 
-**Estado:** preflight local **aprovado** para cinco documentos, 26 perguntas, 28
-evidências e 521 chunks. Essa verificação automática comprova a presença das
+**Estado:** preflight local **aprovado** para a versão anterior (26 perguntas, 28 evidências) e 521 chunks. **Após a revisão assistida, o JSON passou a ter 29 evidências; é obrigatório executar novamente o preflight.** Essa verificação automática comprova a presença das
 âncoras nas páginas extraídas e integridade da seleção dos índices; **não comprova
 por si só a resposta correta, relação entre células de tabelas ou julgamento humano
-independente**. O SHA-256 do JSON informado no preflight foi:
+independente**. O SHA-256 do JSON da versão anterior informado no preflight foi:
 `10d9c41e56dd0119f92ac5b7aea9cbcb68f918da5c2772ef81e89996aea84d70`.
 
 Esta planilha textual é uma **auditoria assistida com os PDFs oficiais**,
@@ -18,7 +17,7 @@ física 1-based do PDF, não à paginação impressa do regulamento.
 | B03 | Obra reservada aguarda retirada por **48 horas** | Guia BC, 2 | Confere |
 | B04 | Graduação e CTUR: **2 itens por 7 dias** | Guia BC, 2 | Confere; conferir vínculo entre células da tabela no chunk |
 | B05 | Professores: **4 itens por 30 dias** | Guia BC, 2 | Confere; conferir vínculo entre células da tabela no chunk |
-| M01 | Matrícula OnLine da 1ª fase: **17/07/2026 a 26/07/2026** | Matrículas, 1 | **Ajustar rótulo antes de marcar como revisado:** anchors atuais marcam título e término, mas **não o início** |
+| M01 | Matrícula OnLine da 1ª fase: **17/07/2026 a 26/07/2026** | Matrículas, 1 | **Rótulo ampliado**: marca título, início e fim; **aguarda novo preflight local** |
 | M02 | Re-Matrícula, 2ª fase: termina **05/08/2026** | Matrículas, 2 | Confere; verificar o vínculo com a linha |
 | M03 | Atividades que não formam turmas: **TCCs e Monografias**, entre outras | Matrículas, 2 | Confere |
 | M04 | **Matrícula Extraordinária Inter Campi** | Matrículas, 2 | Confere |
@@ -42,7 +41,7 @@ física 1-based do PDF, não à paginação impressa do regulamento.
 
 ## Pendências antes da medição
 
-1. **M01:** a pergunta original pede *quando aconteceu* a matrícula, portanto requer início e fim. Incluir a âncora `17/07/2026` (página 1) ou restringir a pergunta a *data de encerramento*. O preflight só verifica presença e não detecta essa lacuna semântica.
+1. **M01:** foi adicionada a âncora `17/07/2026` (página 1), preservando a data final. **Reexecutar preflight** para validar a terceira âncora; o preflight não avalia relação semântica entre as células.
 2. **B04/B05/M02/A02–A05:** uma data ou número solto na página **não assegura a relação com sua linha de tabela**. Registrar uma revisão dos chunks recuperados na análise de falhas, principalmente na página 2 do Guia, cujas colunas ficaram fora de ordem na extração.
 3. **D03/D04:** as âncoras nominais para “mais de dois” e “até dois” devem ser interpretadas junto com os respectivos **arts. 4º e 5º**, não como números descontextualizados.
 4. **R05/X01:** deixar claro que a Deliberação 522/2025 aprova novos procedimentos e altera o Regulamento; não misturar redação antiga com a norma posterior sem qualificar a data.
