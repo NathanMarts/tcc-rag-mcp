@@ -1,8 +1,8 @@
 {
-  "version": "0.1.2-draft",
-  "description": "Questões candidatas para avaliação isolada da recuperação semântica no corpus público real da UFRRJ. Rótulos devem passar preflight local e revisão humana antes de resultados acadêmicos.",
+  "version": "0.1.2",
+  "description": "Gabarito aprovado pelo pesquisador responsável em 23/11/2026 para a primeira avaliação exploratória isolada da recuperação semântica no corpus público real da UFRRJ. Não equivale a revisão independente ou a avaliação das respostas do agente.",
   "evaluationUnit": "document+page+evidence-anchor",
-  "reviewStatus": "candidate-awaiting-local-preflight-and-human-review",
+  "reviewStatus": "reviewed",
   "k": 5,
   "comparisonK": 10,
   "expectedCorpus": [
@@ -372,6 +372,9 @@
     "A ordem de leitura da página 2 do guia está alterada por colunas e hifenização; não confundir presença de rótulo na página com recuperação do trecho integral no chunk.",
     "Uma âncora repetida em outro chunk pode gerar hits parciais; o protocolo exige julgamento independente dos rótulos.",
     "D03/D04 tratam da classificação geral dos arts. 4º e 5º: conferir as exceções do art. 7º antes de responder a casos concretos.",
-    "R04 usa o art. 113, que aborda conjuntamente média final mínima e frequência presencial. Não confundir com a prova opcional do art. 111."
-  ]
+    "R04 usa o art. 113, que aborda conjuntamente média final mínima e frequência presencial. Não confundir com a prova opcional do art. 111.",
+    "Aprovação explícita do gabarito pelo pesquisador responsável em conversa de 23/11/2026; revisão assistida com fontes oficiais e preflight local pré-aprovação 29/29, hash do dataset após aprovação deve ser registrado na próxima execução. Não houve segunda revisão humana independente."
+  ],
+  "reviewedAt": "2026-11-23",
+  "reviewedByRole": "pesquisador responsável pelo TCC"
 }
