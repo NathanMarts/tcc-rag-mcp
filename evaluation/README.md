@@ -6,7 +6,7 @@
 
 O benchmark das atas fictícias continua em `benchmark-v0.json`. O novo conjunto
 [`benchmark-real-v1.json`](benchmark-real-v1.json) possui 26 perguntas candidatas,
-28 evidências e controle de identidade dos cinco PDFs (70 páginas / 521 chunks).
+29 evidências e controle de identidade dos cinco PDFs (70 páginas / 521 chunks).
 Ele **não substitui** nem mescla resultados do conjunto sintético.
 
 O avaliador isolado consulta as cinco versões indexadas V0, **mesmo sem publicação
