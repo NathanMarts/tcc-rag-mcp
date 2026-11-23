@@ -1,11 +1,11 @@
-# Benchmark real da UFRRJ — V0 (rascunho de gabarito)
+# Benchmark real da UFRRJ — V0 (gabarito aprovado para avaliação exploratória)
 
 Este experimento **não é o benchmark sintético**. O arquivo
-[`benchmark-real-v1.json`](benchmark-real-v1.json) contém **26 perguntas candidatas e 29 evidências**
+[`benchmark-real-v1.json`](benchmark-real-v1.json) contém **26 perguntas e 29 evidências aprovadas pelo pesquisador responsável**
 sobre os cinco PDFs públicos da UFRRJ. Há perguntas factuais, tabulares e uma comparativa
 entre o Regulamento da Graduação de 2023 e a Deliberação 522/2025.
 
-**Situação em 23/11/2026:** o preflight local **passou** para a versão 0.1.1-draft (cinco índices, 26 perguntas, 29 evidências). Uma inspeção visual assistida dos PDFs oficiais confirmou as respostas esperadas; a versão **0.1.2-draft** ajusta os enunciados D03/D04 e a âncora R04. **O preflight local da versão 0.1.2-draft também passou (23/11/2026, 29/29 âncoras; SHA-256 `7d7f3bc5c1df26067e3364043f27818d7a9f3d9ad536a800eb4b8e1b3a3d1c8c`). Falta a validação humana independente.** Não publicar métricas ou tratar o arquivo como gabarito validado antes dessas etapas. Detalhes em [revisão assistida](revisao-benchmark-real-2026-11-22.md).
+**Situação em 23/11/2026:** o preflight local da versão 0.1.2-draft passou (cinco índices, 26 perguntas, 29 evidências; SHA-256 anterior `7d7f3bc5c1df26067e3364043f27818d7a9f3d9ad536a800eb4b8e1b3a3d1c8c`). O pesquisador responsável **aprovou explicitamente o gabarito** após a revisão assistida das fontes oficiais. O estado agora é `reviewed` e a versão foi consolidada em **0.1.2**. **Aprovação do autor não é revisão cega independente**; a primeira medição continua sendo exploratória. Como o JSON foi alterado para registrar a aprovação, rodar novamente o preflight e registrar o **novo SHA-256** antes da medição paga. Detalhes em [revisão assistida](revisao-benchmark-real-2026-11-22.md).
 
 ## Proteção da linha de base e do corpus
 
@@ -47,19 +47,17 @@ Conferir para cada pergunta:
    ficar num conjunto de análise separado, pois Recall/MRR com âncoras positivas
    **não mede abstenção**.
 
-Quando todas forem revisadas, atualizar o `reviewStatus` do JSON para `reviewed`,
-documentando responsável e correções. **Preflight OK não substitui revisão humana**.
+O pesquisador responsável aprovou o gabarito em 23/11/2026 e `reviewStatus` já está em `reviewed`. O **último preflight gratuito** deve ser repetido após essa alteração de metadados para registrar o hash final. **Preflight OK não substitui revisão humana independente**.
 
 ## Etapa 2 — medição (com gasto explícito em OpenAI)
 
-Depois de revisão independente e preflight aprovado:
+Depois de aprovação explícita do pesquisador, novo preflight aprovado e confirmação consciente do consumo de API:
 
 ```powershell
 npm run eval:real:run
 ```
 
-O programa bloqueia execução paga enquanto `reviewStatus` for
-`candidate-awaiting-local-preflight-and-human-review`. Com estado `reviewed`,
+O programa bloqueia execução paga enquanto `reviewStatus` não for `reviewed`. Com esse estado,
 exige `OPENAI_API_KEY` e faz **26 embeddings de consultas** (um por pergunta),
 cada busca Top-10 sobre somente os cinco índices reais fixados. Métricas Top-5
 são calculadas sobre os cinco primeiros resultados do **mesmo ranking** e comparadas
@@ -70,6 +68,8 @@ Registra SHA-256 do gabarito, IDs dos ProcessingRuns, SHA-256 dos cinco PDFs,
 modelo, métricas agregadas, evidências faltantes e ranking/citações de cada questão.
 Inclui limitação de que Recall de âncoras não equivale à exatidão das respostas
 geradas pelo Copilot.
+
+**Nota:** a aprovação é do próprio pesquisador; evitar afirmar validação independente em relatório acadêmico. Não foram geradas ainda métricas reais.
 
 ## Por que congelamos essa versão?
 
