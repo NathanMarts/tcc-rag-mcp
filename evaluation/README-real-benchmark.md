@@ -7,6 +7,29 @@ entre o Regulamento da Graduação de 2023 e a Deliberação 522/2025.
 
 **Situação em 23/11/2026:** o preflight local da versão 0.1.2-draft passou (cinco índices, 26 perguntas, 29 evidências; SHA-256 anterior `7d7f3bc5c1df26067e3364043f27818d7a9f3d9ad536a800eb4b8e1b3a3d1c8c`). O pesquisador responsável **aprovou explicitamente o gabarito** após a revisão assistida das fontes oficiais. O estado agora é `reviewed` e a versão foi consolidada em **0.1.2**. **Aprovação do autor não é revisão cega independente**; a primeira medição continua sendo exploratória. Como o JSON foi alterado para registrar a aprovação, rodar novamente o preflight e registrar o **novo SHA-256** antes da medição paga. Detalhes em [revisão assistida](revisao-benchmark-real-2026-11-22.md).
 
+## Primeira medição real concluída — 23/11/2026
+
+O pesquisador executou localmente `npm run eval:real:run` com sucesso e compartilhou
+a saída do experimento. **Resultados do corpus real V0:** Macro Recall@5 = **0,80769231**;
+Micro Recall@5 = **0,82758621**; MRR@5 = **0,59294872**; Hit Rate@5 =
+**0,80769231**. No Top-10, Macro Recall = **0,84615385**;
+Micro Recall = **0,86206897**; MRR = **0,59844322**; Hit Rate = **0,84615385**.
+Foram **24/29** evidências no Top-5 e **25/29** no Top-10.
+O SHA-256 do benchmark executado é
+`e808a307103eaaadacdbed9cfc8c84f5af5b99d79fa83a889b0fc008530c92ec`.
+O relatório completo e a análise preliminar das cinco perguntas que falharam
+no Top-5 estão em
+[`baseline-real-v0-2026-11-23.md`](baseline-real-v0-2026-11-23.md).
+
+**Próxima etapa recomendada (sem chamadas à OpenAI):** revisar as âncoras contra
+os chunks persistidos e o Top-10 já salvo, usando `npm run eval:real:diagnose`
+após `git pull origin main && npm run build`. O comando usa apenas o PostgreSQL e
+`.test-results/real-retrieval-benchmark.json` **gerado na execução anterior**;
+grava `.test-results/real-retrieval-diagnostic.json` e exibe para cada pergunta
+falha se existe um chunk com a âncora completa, se ele apareceu no Top-10 e
+quais chunks do mesmo PDF/página foram retornados. Não é necessário reindexar ou
+gastar novos embeddings de perguntas.
+
 ## Proteção da linha de base e do corpus
 
 - Os cinco documentos já estão indexados no backoffice: 70 páginas, 521 chunks e 521
@@ -47,7 +70,7 @@ Conferir para cada pergunta:
    ficar num conjunto de análise separado, pois Recall/MRR com âncoras positivas
    **não mede abstenção**.
 
-O pesquisador responsável aprovou o gabarito em 23/11/2026 e `reviewStatus` já está em `reviewed`. O **último preflight gratuito** deve ser repetido após essa alteração de metadados para registrar o hash final. **Preflight OK não substitui revisão humana independente**.
+O pesquisador responsável aprovou o gabarito em 23/11/2026 e `reviewStatus` é `reviewed`. O preflight após a alteração foi aprovado, e seu hash final foi usado na primeira medição real. **Preflight OK não substitui revisão humana independente**.
 
 ## Etapa 2 — medição (com gasto explícito em OpenAI)
 
@@ -69,7 +92,7 @@ modelo, métricas agregadas, evidências faltantes e ranking/citações de cada 
 Inclui limitação de que Recall de âncoras não equivale à exatidão das respostas
 geradas pelo Copilot.
 
-**Nota:** a aprovação é do próprio pesquisador; evitar afirmar validação independente em relatório acadêmico. Não foram geradas ainda métricas reais.
+**Nota:** a aprovação é do próprio pesquisador; evitar afirmar validação independente em relatório acadêmico. As métricas reais já foram obtidas em 23/11/2026; consultar a linha de base versionada acima.
 
 ## Por que congelamos essa versão?
 
