@@ -1,6 +1,6 @@
-# Modelo de dados — proposta evolutiva para discussão
+# Modelo de dados — decisões e evolução
 
-**Status:** Draft — modelo físico ainda não aprovado.  
+**Status:** modelo físico implementado em `prisma/schema.prisma` e migrations. Este documento registra o histórico conceitual das decisões; algumas seções abaixo preservam linguagem de proposta anterior e não substituem o schema atual.  
 **Backlog:** TCC-04.  
 **Decisões aprovadas:** manter `ProcessingRun` e histórico de execuções na V0 (18/11/2026); separar `ExtractionRun` e `ProcessingRun`, preservando versões de páginas extraídas (19/11/2026); adotar `ChunkSpan` com offsets por página na V0 (19/11/2026); separar `EmbeddingModel` e `ChunkEmbedding` na V0 (19/11/2026); manter `Document.activeProcessingRunId` com ativação transacional, rollback e seleção explícita nos experimentos (19/11/2026).
 
