@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFile } from "node:fs/promises";
+
+vi.mock("node:fs/promises", () => ({ readFile: vi.fn() }));
 import { BackofficeController } from "../../src/backoffice/backoffice.controller.js";
 import { BackofficeService } from "../../src/backoffice/backoffice.service.js";
 
@@ -111,12 +114,26 @@ describe("BackofficeController", () => {
     await expect(controller.page()).rejects.toThrow("desabilitado");
   });
 
+  it("informa como compilar a interface se o build React não existir", async () => {
+    vi.stubEnv("BACKOFFICE_ENABLED", "true");
+    vi.mocked(readFile).mockRejectedValueOnce(
+      Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
+    );
+    const controller = new BackofficeController({ overview: vi.fn() } as never);
+    await expect(controller.page()).rejects.toThrow("npm run backoffice:build");
+    expect(readFile).toHaveBeenCalledTimes(1);
+  });
+
   it("serve HTML e consulta snapshot somente com opt-in", async () => {
     vi.stubEnv("BACKOFFICE_ENABLED", "true");
     const overview = vi.fn().mockResolvedValue({ total: 0 });
     const controller = new BackofficeController({ overview } as never);
     expect(await controller.overview()).toEqual({ total: 0 });
+    vi.mocked(readFile).mockResolvedValueOnce("<!doctype html><title>Acervo de documentos</title>");
     expect((await controller.page()).includes("Acervo de documentos")).toBe(true);
+    expect(readFile).toHaveBeenCalledWith(
+      expect.stringContaining("apps/backoffice/dist/index.html"), "utf8",
+    );
     expect(overview).toHaveBeenCalledOnce();
   });
 });
