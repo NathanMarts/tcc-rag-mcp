@@ -1,0 +1,32 @@
+name: Refresh backoffice lockfile (temporary)
+
+on:
+  push:
+    branches: [chore/cleanup-v0-repository-structure]
+    paths:
+      - .github/workflows/refresh-backoffice-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  update-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Generate reproducible lockfile
+        run: npm install --prefix apps/backoffice --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit only the new lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/backoffice/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(backoffice): lock frontend dependency versions"
+            git push origin HEAD:chore/cleanup-v0-repository-structure
+          fi
