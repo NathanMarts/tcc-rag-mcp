@@ -9,7 +9,6 @@ import { CHUNKING_STRATEGY } from "./chunking/chunking-strategy.token.js";
 import { RecursiveCharacterChunkingStrategy } from "./chunking/recursive-character-chunking.strategy.js";
 import { ChunkingQueueService } from "./chunking/chunking-queue.service.js";
 import { EmbeddingQueueService } from "./embeddings/embedding-queue.service.js";
-import { DocumentActivationService } from "./documents/document-activation.service.js";
 import { EmbeddingsWorkerModule } from "./embeddings/embeddings-worker.module.js";
 
 @Module({
@@ -18,7 +17,7 @@ import { EmbeddingsWorkerModule } from "./embeddings/embeddings-worker.module.js
     ExtractionProcessor, PdfTextExtractor, ChunkingProcessor,
     { provide: CHUNKING_STRATEGY, useClass: RecursiveCharacterChunkingStrategy },
     ChunkingService,
-    ChunkingQueueService, EmbeddingQueueService, DocumentActivationService,
+    ChunkingQueueService, EmbeddingQueueService,
   ],
 })
 export class WorkerModule {}
