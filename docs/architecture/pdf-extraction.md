@@ -1,59 +1,28 @@
-# Extração assíncrona — primeira implementação V0
+# Extração de PDFs — V0
 
-**Status:** código publicado, ainda não compilado/executado no ambiente local. Validar antes de considerar concluído.
+O upload e a extração são responsabilidades diferentes. O PDF original é salvo localmente em `DOCUMENT_STORAGE_PATH` (padrão `./storage`), enquanto páginas e metadados ficam no PostgreSQL.
 
-## Objetivo e decisão
+## Fluxo implementado
 
-- O upload de PDF continua independente da extração.
-- `POST /documents/:documentId/extractions` cria `ExtractionRun` em `QUEUED` e enfileira `extract-document` no BullMQ com `jobId = extractionRunId`.
-- O processo `npm run start:worker` usa `pdfjs-dist` (modo legacy, Node) para extrair cada página e salvar `Page(number, content, contentHash)`.
-- O worker coloca a extração em `PROCESSING`, grava páginas e muda para `READY` na mesma transação PostgreSQL. Em erro registra `FAILED` e deixa a fila tentar novamente (3 tentativas).
-- Repetir o mesmo job usa a mesma `ExtractionRun`, substitui eventuais páginas da mesma execução em transação e não duplica registros. Novas requisições POST criam deliberadamente novas versões da extração.
-- O endpoint GET retorna a versão e as páginas, ordenadas por número.
-- A fila antiga `verify-document` continua atendida pelo mesmo worker para preservar os testes anteriores.
+1. `POST /documents` registra o PDF original com SHA-256 e caminho lógico (`storageKey`).
+2. `POST /documents/:documentId/extractions` cria uma `ExtractionRun` e enfileira o job BullMQ `extract-document`. Quando configurado, o fluxo automático inicia após o upload.
+3. O processo `npm run start:worker`, via `ExtractionProcessor`, usa `PdfTextExtractor` e `pdfjs-dist` para recuperar a camada textual página por página.
+4. O worker grava as `Page` e marca a execução `READY` em transação; em falha registra `FAILED` e permite retry. O pipeline automático segue para chunking e embeddings, se habilitado.
+5. `GET /documents/:documentId/extractions/:extractionRunId` permite consultar status e páginas.
 
-## Teste no Windows PowerShell
+Reexecutar o mesmo job atualiza páginas da **mesma extração** em transação; uma extração manual nova cria outra `ExtractionRun`. O worker não atende mais o antigo job de smoke test `verify-document`.
 
-Antes de atualizar, fazer commit das alterações locais em package.json/package-lock.json:
+## Restrições e riscos
 
-```powershell
-git status
-# Se houver alterações locais, preserve-as com commit antes do pull.
-git pull origin main
-npm install
-npm run build
-```
+- Apenas a camada textual é extraída. PDF escaneado pode produzir páginas vazias; **OCR não integra a V0**.
+- A ordem de leitura do PDF é aproximada; tabelas e formatação devem ser verificadas antes de confiar em evidências.
+- Limites V0: upload até 15 MiB e extração entre 1 e 500 páginas.
+- API e worker precisam acessar o mesmo filesystem; a V0 é local, não distribuída.
+- O vínculo entre um commit PostgreSQL e o enqueue Redis não é uma transação distribuída. Falhas entre essas operações podem exigir reconciliação manual.
+- Reprocessamentos históricos devem preservar a relação entre páginas, chunks e a versão ativa. Não exponha rotas sem autorização em rede pública.
 
-Em dois terminais diferentes:
+## Testar
 
-```powershell
-npm run start
-# outro terminal
-npm run start:worker
-```
+Use um **banco de testes** e execute `npm run test:integration` e `npm run test:e2e`. Há cobertura do pipeline real em `test/e2e/extraction.e2e.spec.ts` e `test/e2e/auto-pipeline.e2e.spec.ts` sem chamadas pagas à OpenAI.
 
-Em terceiro terminal:
-
-```powershell
-curl.exe -X POST http://127.0.0.1:3000/documents/c14c8b41-ce2d-4462-a1ec-1432df6f9472/extractions
-```
-
-Copiar `extractionRunId` da resposta e usar:
-
-```powershell
-curl.exe http://127.0.0.1:3000/documents/c14c8b41-ce2d-4462-a1ec-1432df6f9472/extractions/SEU_EXTRACTION_RUN_ID
-```
-
-Esperado: `status: READY` com 3 `pages` para o PDF fictício já cadastrado. Se falhar, inspecionar o log do worker e `errorMessage` na extração.
-
-## Limitações e pontos de robustez
-
-- PDF.js extrai apenas a camada de texto: PDFs exclusivamente escaneados precisarão de OCR em outra etapa.
-- A reconstrução da ordem de leitura e dos espaços é heurística inicial. A fidelidade/normalização precisa ser avaliada antes de criar ChunkSpan offsets. Cada versão de texto extraído deverá permanecer imutável quando usada por um ProcessingRun.
-- A extração limita-se a PDFs de 1 a 500 páginas; o upload atual tem limite de 15 MiB. Não expor estes endpoints sem autenticação.
-- O filesystem precisa ser compartilhado com o worker. Hoje API/worker rodam no mesmo host, lendo `DOCUMENT_STORAGE_PATH`.
-- Falha entre gravar a `ExtractionRun` no PostgreSQL e enfileirar no Redis pode deixar execução FAILED; publicação exatamente-uma-vez entre bancos não é garantida. Implementar recuperação/outbox ou rotina de reconciliação ao evoluir.
-- Se o worker morrer abruptamente após marcar PROCESSING, o job deve ser retomado pelo mecanismo de recuperação do BullMQ; precisa de teste de integração específico.
-- Não existe processamento automático ao subir um PDF nem geração de chunks/embeddings nesta entrega.
-- Os arquivos Prisma e migrations permanecem inalterados; `ExtractionRun` e `Page` já existiam no esquema.
-- Biblioteca selecionada: `pdfjs-dist@^6.5.438`; confirmar a versão exata no `package-lock.json` atualizado em ambiente local.
+O processamento automático e as flags de custo estão descritos em [automatic-ingestion.md](automatic-ingestion.md).
