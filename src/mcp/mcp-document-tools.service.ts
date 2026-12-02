@@ -118,7 +118,12 @@ export class McpDocumentToolsService {
       pageNumber: page.number,
       extractionRunId: page.extractionRunId,
       content: page.content,
-      document: page.extractionRun.document,
+      document: {
+        id: page.extractionRun.document.id,
+        title: page.extractionRun.document.title,
+        originalFilename: page.extractionRun.document.originalFilename,
+        sourceUrl: page.extractionRun.document.sourceUrl,
+      },
     };
   }
 }
