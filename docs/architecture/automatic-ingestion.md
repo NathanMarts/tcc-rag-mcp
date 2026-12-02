@@ -49,25 +49,17 @@ A resposta indica o `extractionRunId` que iniciou o fluxo.
 Não é preciso subir os arquivos novamente. Com API e worker ligados e as flags configuradas, execute uma vez a rota local:
 
 ```powershell
-$ids = @(
-  "785e0e1a-f127-43db-aa91-fae6e33b1708",
-  "d691da3e-d9ad-4ea8-8ca4-e73d3a77b0df",
-  "07005493-3f5b-428c-a512-551ddf02c99f"
-)
-$jobs = foreach ($id in $ids) {
-  Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:3000/documents/$id/auto-process"
-}
-$jobs | Format-Table documentId, extractionRunId, status
+$documentId = "UUID_DO_SEU_DOCUMENTO"
+$job = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:3000/documents/$documentId/auto-process"
+$job | Format-List documentId, extractionRunId, status
 ```
 
-Esses são os IDs dos documentos previamente cadastrados no laboratório. O endpoint cria uma nova execução automática de extração para cada solicitação (não altera PDFs anteriores nem exige novo upload). Não repita a solicitação para o mesmo documento sem necessidade, pois ela cria outra execução e pode consumir créditos novamente.
+Substitua o UUID pelo ID de um documento já cadastrado. O endpoint cria uma nova extração automática sem exigir novo upload. Não repita desnecessariamente: reprocessar pode gerar novas chamadas pagas.
 
 Para ver quais documentos já estão publicados:
 
 ```powershell
-$ids | ForEach-Object {
-  Invoke-RestMethod -Uri "http://127.0.0.1:3000/documents/$_/active-processing-run"
-} | Format-Table documentId, activeProcessingRunId
+Invoke-RestMethod -Uri "http://127.0.0.1:3000/documents/$documentId/active-processing-run"
 ```
 
 A versão ativa é um ponteiro do banco. Quando `activeProcessingRunId` estiver preenchido, `search_documents` do MCP já pode pesquisar o documento. Se continuar nulo, consulte a extração pela rota `GET /documents/:documentId/extractions/:extractionRunId`, observe o log do worker e depois consulte o processamento/embeddings associados.
@@ -77,4 +69,4 @@ A versão ativa é um ponteiro do banco. Quando `activeProcessingRunId` estiver 
 - O fluxo utiliza os mesmos registros de `ExtractionRun`, `ProcessingRun`, `Chunk` e `ChunkEmbedding` usados pelos comandos manuais. A busca e os MCP tools não precisam mudar.
 - A criação de uma versão automática de chunking é serializada por `ExtractionRun`, para não gerar duplicatas por repetição de job.
 - Se a geração falhar, o documento não é publicado. O histórico permite inspecionar falhas e reprocesar.
-- Não há ainda um painel único de progresso, revisão de documentos ou orçamento de tokens por usuário; são evoluções necessárias para um backoffice de produção.
+- O backoffice React local acompanha documentos, progresso e inspeção de páginas/chunks. **Ainda não há orçamento por usuário, autenticação ou gestão de operação em produção.**
