@@ -10,7 +10,7 @@
 | `search_documents` | `{query: string, limit?: 1..20}` | `{query, searchedDocuments, results:[{chunkId, chunkIndex, content, score, document, sources[]}]}` | Embedding da pergunta |
 | `get_page` | `{pageId: UUID}` | `{pageId, pageNumber, extractionRunId, content, document}` | Nenhum |
 
-O usuário **não precisa informar IDs**. `search_documents` procura em todas as versões ativas prontas e indexadas; `get_page` normalmente recebe um `sources[].pageId` do resultado. `list_active_documents` lista até 100 metadados de documentos prontos, indicando `total` e `truncated`; não retorna vetores nem conteúdos de páginas.
+O usuário **não precisa informar IDs**. `search_documents` procura em todas as versões ativas prontas e indexadas; `get_page` normalmente recebe um `sources[].pageId` do resultado. A leitura de uma página exige que ela pertença à **extração da versão atualmente publicada** do documento. Um UUID antigo não permite ler páginas de documentos despublicados ou versões históricas. `list_active_documents` lista até 100 metadados de documentos prontos, indicando `total` e `truncated`; não retorna vetores nem conteúdos de páginas.
 
 **Mesmo critério de elegibilidade** nas ferramentas de listagem e pesquisa: `Document.activeProcessingRunId` deve apontar para uma versão do próprio documento; extração e chunking devem estar `READY`; deve existir ao menos um chunk; **todos** devem possuir embedding do modelo/configuração V0. Versões antigas, não publicadas, incompletas ou incompatíveis ficam fora do corpus consultável.
 
