@@ -1,7 +1,7 @@
 # Revisão exploratória da literatura — Chunking para RAG
 
 **Data:** 18/11/2026  
-**Status:** notas de pesquisa; **não constitui ADR-007 aprovada**.
+**Status:** registro histórico exploratório (18/11/2026), anterior à [ADR-007](../adr/007-recursive-chunking.md), que posteriormente aprovou Recursive Chunking para a V0. A proposta de comparação abaixo **não foi incorporada ao escopo obrigatório**.
 
 ## Motivação
 
@@ -54,6 +54,6 @@ Comparar: fixed-size (baseline), recursive, structure-aware e semantic. Fixar co
 1. Selecionar amostra de atas e resoluções reais.
 2. Inspecionar estrutura e qualidade da extração de texto.
 3. Definir parâmetros e critérios de avaliação controlados.
-4. Só então propor e aprovar ADR-007 para a V0.
+4. A escolha da V0 foi registrada posteriormente na ADR-007; esta lista é o plano exploratório original, não uma obrigação atual.
 
 Esta é uma revisão exploratória inicial, não uma revisão sistemática nem afirmação de superioridade entre métodos.

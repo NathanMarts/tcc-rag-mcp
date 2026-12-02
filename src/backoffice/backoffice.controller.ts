@@ -30,8 +30,9 @@ export class BackofficeController {
       return await readFile(resolve(FRONTEND_ROOT, "index.html"), "utf8");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      // Keep the original standalone panel usable before the React frontend is built.
-      return readFile(resolve(process.cwd(), "public/backoffice.html"), "utf8");
+      throw new ServiceUnavailableException(
+        "Interface React não compilada. Execute npm run backoffice:build antes de acessar /backoffice.",
+      );
     }
   }
 

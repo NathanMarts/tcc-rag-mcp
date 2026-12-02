@@ -1,41 +1,47 @@
 # Infraestrutura local — V0
 
-**Status:** Compose criado, ainda não testado neste repositório com Docker e Prisma.
+**Estado:** PostgreSQL/pgvector, Redis, migrations Prisma, testes de integração e E2E executados em CI.
 
 ## Serviços
 
-- PostgreSQL 17 + pgvector 0.8.7: imagem `pgvector/pgvector:0.8.7-pg17-trixie`.
-- Redis 7.4.12 (Alpine): fila BullMQ e retries.
-- Persistência em volumes Docker `postgres_data` e `redis_data`.
-- Portas expostas somente em `127.0.0.1`; **não usar como configuração de produção**.
+- PostgreSQL 17 + pgvector 0.8.7: `pgvector/pgvector:0.8.7-pg17-trixie`.
+- Redis 7.4: filas, tentativas e reentregas do BullMQ.
+- Volumes Docker para banco/Redis; arquivos de PDFs originais permanecem em `DOCUMENT_STORAGE_PATH` no host por padrão.
+- Portas em loopback para desenvolvimento. **Não usar esta composição como implantação pública.**
 
-## Iniciar
+## Instalação e execução
 
-```bash
-cp .env.example .env
-# Edite POSTGRES_PASSWORD e DATABASE_URL no .env com o mesmo valor.
-docker compose config
+```powershell
+Copy-Item .env.example .env
+# Ajuste as senhas no .env (POSTGRES_PASSWORD e DATABASE_URL).
+npm ci
+npm ci --prefix apps/backoffice
 docker compose up -d
+npx prisma migrate deploy
+npm run build
+npm run backoffice:build
+```
+
+A API, o worker e o MCP são executados em processos distintos, a partir da raiz do repositório:
+
+```powershell
+npm run start
+npm run start:worker
+npm run start:mcp
+```
+
+O MCP geralmente é inicializado pelo cliente/agente via `.mcp.json`, não é necessário abrir manualmente um terceiro processo durante a demonstração.
+
+## Verificação
+
+```powershell
 docker compose ps
+npx prisma validate
+npm run test:unit
 ```
 
-## Verificações
+Use banco de dados **separado** para `test:integration` e `test:e2e` (consulte [docs/testing.md](../testing.md) e `compose.test.yaml`). Nunca rode suítes que alteram dados contra o corpus real.
 
-```bash
-docker compose exec postgres psql -U tcc -d tcc_rag_mcp -c "SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';"
-docker compose exec redis redis-cli ping
-```
+A extensão pgvector é aplicada por init/migration; scripts sob `docker/postgres/init` só rodam na primeira criação do volume. **`docker compose down -v` apaga os dados locais.** Não execute esse comando em ambiente com corpus que precise ser preservado.
 
-Esperado: extensão `vector` na primeira consulta e `PONG` na segunda.
-
-## Próxima etapa: Prisma
-
-O `prisma/schema.prisma` é ainda um rascunho e não foi validado. Fixar dependências e versão, executar `prisma validate`, gerar migration inicial e validar constraints transversais das versões e offsets. A extensão `vector` é criada na inicialização de um banco vazio, mas a primeira migration deve lidar com bancos onde o bootstrap não ocorreu.
-
-**Cuidados:** os scripts em `docker/postgres/init` rodam somente quando o volume PostgreSQL é criado pela primeira vez. `docker compose down -v` apaga os dados locais. Se a senha contiver caracteres especiais, codifique-a corretamente na URL do Prisma. No host use `localhost`; entre containers use os nomes dos serviços (`postgres`, `redis`).
-
-## Referências
-
-- https://hub.docker.com/r/pgvector/pgvector/tags
-- https://hub.docker.com/_/redis
-- https://docs.docker.com/compose/
+A API e o worker precisam acessar o mesmo `DOCUMENT_STORAGE_PATH`. Configure `AUTO_PIPELINE_ON_UPLOAD`, `EMBEDDING_JOBS_ENABLED` e `AUTO_PUBLISH_DOCUMENTS` conscientemente: geração de embeddings reais consome a API OpenAI.

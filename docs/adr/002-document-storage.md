@@ -1,19 +1,28 @@
 # ADR-002 — Armazenamento dos PDFs originais
-- Status: Accepted
-- Data da decisão: 17/11/2026
+
+- **Status:** Accepted (implementação V0 revisada em 02/12/2026)
+- **Decisão original:** 17/11/2026
 
 ## Contexto
-PDFs originais precisam ser preservados para conferência, citação e reprocessamento. Dados de consulta (metadados, páginas, chunks e vetores) ficam no PostgreSQL.
 
-## Decisão
-Na V0, guardar PDFs em filesystem com volume persistente, acessados exclusivamente por abstração `DocumentStorage`. Armazenar no banco uma chave lógica, nunca caminho absoluto dependente da máquina. Validar o PDF, calcular SHA-256 e registrar a origem pública.
+O sistema precisa preservar PDFs para conferência, rastreabilidade e reprocessamento. Os metadados e textos extraídos ficam no PostgreSQL; os bytes do PDF não devem ocupar o banco na V0.
+
+## Decisão aplicada na V0
+
+- Guardar os arquivos em filesystem persistente definido por `DOCUMENT_STORAGE_PATH` (padrão `./storage`).
+- Persistir no banco uma **chave lógica** `storageKey` (por exemplo, `documents/<uuid>.pdf`), e não o caminho absoluto da máquina.
+- No upload, validar a assinatura inicial do PDF, calcular SHA-256 e inserir metadados; apagar o arquivo salvo se a criação do registro falhar.
+- No processamento, o leitor `PdfTextExtractor` resolve o `storageKey` sob o diretório configurado e impede caminhos fora da raiz.
+
+**Nota de implementação:** a ADR inicial previa uma abstração `DocumentStorage` de armazenamento intercambiável. A implementação atual usa operações de filesystem diretamente em `DocumentsService` e `PdfTextExtractor`; **esse contrato genérico ainda não existe**. Não criar uma interface sem necessidade imediata apenas para antecipar múltiplos provedores.
 
 ## Alternativas
-- PostgreSQL BYTEA: persistência centralizada, mas aumenta o volume do banco e de seus backups.
-- Object Storage (S3/compatível): bom para múltiplos workers e implantação distribuída, mas introduz infraestrutura e custos adicionais.
 
-## Consequências e riscos
-Backups precisam abranger banco e arquivos. Upload e persistência de metadados não são uma transação única; implementar estados, limpeza de órfãos e recuperação de falhas. Restringir leitura dos arquivos aos métodos autorizados da aplicação.
+- PostgreSQL `BYTEA`: backups mais centralizados, porém com aumento de volume do banco.
+- Armazenamento de objetos (S3 compatível): útil se API e workers forem distribuídos, mas acrescenta infraestrutura e sincronização.
 
-## Evolução
-Permitir implementação S3 sem alterar a lógica de negócio. Uma migração exige copiar objetos e reconciliar as chaves.
+## Consequências
+
+O arquivo e a linha do banco não formam uma transação atômica distribuída; persistência, limpeza de órfãos e backups devem considerar ambos. API e worker precisam compartilhar o mesmo volume ou caminho na V0.
+
+A abstração de storage é uma **evolução opcional**, justificável quando surgir um segundo provedor ou necessidade concreta de testes/substituição. Essa escolha mantém o projeto enxuto e documenta a diferença entre a intenção original e o código real.

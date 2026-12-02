@@ -2,7 +2,7 @@
   "name": "tcc-rag-mcp",
   "version": "1.0.0",
   "description": "Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e recuperação semântica de informações em PDFs públicos institucionais da UFRRJ, com integração a agentes por **Model Context Protocol (MCP)**.",
-  "main": "index.js",
+  "main": "dist/main.js",
   "directories": {
     "doc": "docs"
   },
@@ -28,7 +28,7 @@
     "corpus:download": "node scripts/download-ufrrj-corpus.mjs",
     "corpus:inspect": "node dist/evaluation/inspect-real-corpus.js",
     "corpus:status": "node dist/evaluation/inspect-pipeline-status.js",
-    "backoffice:install": "npm --prefix apps/backoffice install",
+    "backoffice:install": "npm ci --prefix apps/backoffice",
     "backoffice:dev": "npm --prefix apps/backoffice run dev",
     "backoffice:build": "npm --prefix apps/backoffice run build"
   },
