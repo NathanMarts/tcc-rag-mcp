@@ -1,7 +1,9 @@
-import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service.js";
 import { EmbeddingService } from "../embeddings/embedding.service.js";
 import { embeddingModelIdentity, V0_VECTOR_DIMENSIONS } from "../embeddings/embedding-model-identity.js";
+import { CORPUS_RANKER, type CorpusRanker } from "./corpus-ranker.js";
+import { PgvectorCorpusRanker } from "./pgvector-corpus-ranker.js";
 import {
   type SemanticSearchHit,
   type SearchPageReference,
@@ -19,14 +21,6 @@ interface EligibleRun {
   originalFilename: string;
   sourceUrl: string | null;
   pageCount?: number;
-}
-
-interface RankedChunk {
-  chunkId: string;
-  processingRunId: string;
-  chunkIndex: number;
-  content: string;
-  distance: number;
 }
 
 interface SourceSpanRow {
@@ -62,6 +56,9 @@ export class CorpusSearchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly embeddings: EmbeddingService,
+    // Default supports direct instantiation in tests; Nest supplies the token.
+    @Inject(CORPUS_RANKER)
+    private readonly ranker: CorpusRanker = new PgvectorCorpusRanker(prisma, embeddings),
   ) {}
 
 
@@ -157,32 +154,10 @@ export class CorpusSearchService {
     const { active, modelId } = corpus;
     if (active.length === 0) return { query, searchedDocuments: 0, results: [] };
 
-    const vector = await this.embeddings.embedQuery(query);
-    const values = vector.map((value) => Math.fround(value));
-    if (values.length !== V0_VECTOR_DIMENSIONS
-      || values.some((value) => !Number.isFinite(value))
-      || values.every((value) => value === 0)) {
-      throw new BadRequestException("Embedding de consulta inválido para distância cosseno.");
-    }
-
-    const literal = `[${values.join(",")}]`;
-    // The IDs originate exclusively from PostgreSQL. The comma-separated
-    // string is bound as one parameter; no dynamic SQL identifiers are built.
-    const selectedRunIds = active.map((run) => run.processingRunId).join(",");
-    const rows = await this.prisma.$queryRaw<RankedChunk[]>`
-      SELECT c.id::text AS "chunkId",
-             c.processing_run_id::text AS "processingRunId",
-             c.chunk_index AS "chunkIndex",
-             c.content,
-             (ce.embedding <=> ${literal}::vector(1536))::double precision AS distance
-      FROM chunk_embeddings AS ce
-      JOIN chunks AS c ON c.id = ce.chunk_id
-      WHERE ce.embedding_model_id = ${modelId}::uuid
-        AND c.processing_run_id = ANY(string_to_array(${selectedRunIds}, ',')::uuid[])
-        AND (ce.embedding <=> ${literal}::vector(1536)) IS NOT NULL
-      ORDER BY (ce.embedding <=> ${literal}::vector(1536)), c.id
-      LIMIT ${limit}
-    `;
+    const rows = await this.ranker.rank({
+      query, limit, modelId,
+      processingRunIds: active.map((run) => run.processingRunId),
+    });
 
     if (rows.length === 0) return { query, searchedDocuments: active.length, results: [] };
 
@@ -218,7 +193,7 @@ export class CorpusSearchService {
         chunkId: row.chunkId,
         chunkIndex: row.chunkIndex,
         content: row.content,
-        score: 1 - row.distance,
+        score: row.score,
         document: {
           id: source.documentId,
           title: source.title,
