@@ -1,18 +1,21 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service.js";
 import {
   RecursiveCharacterChunkingStrategy,
   type ChunkingOptions,
+  type ChunkingStrategy,
 } from "./recursive-character-chunking.strategy.js";
-
-export const CHUNKING_STRATEGY_NAME = "recursive-character";
-export const CHUNKING_STRATEGY_VERSION = "1";
+import { CHUNKING_STRATEGY } from "./chunking-strategy.token.js";
 
 @Injectable()
 export class ChunkingService {
-  private readonly strategy = new RecursiveCharacterChunkingStrategy();
-
-  constructor(private readonly prisma: PrismaService) {}
+  // Nest injects the selected strategy. The default keeps direct service
+  // construction in existing integration tests compatible.
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CHUNKING_STRATEGY)
+    private readonly strategy: ChunkingStrategy = new RecursiveCharacterChunkingStrategy(),
+  ) {}
 
   private validate(options: ChunkingOptions): void {
     try {
@@ -43,8 +46,8 @@ export class ChunkingService {
         extractionRunId,
         status,
         startedAt: status === "PROCESSING" ? new Date() : null,
-        chunkingStrategy: CHUNKING_STRATEGY_NAME,
-        strategyVersion: CHUNKING_STRATEGY_VERSION,
+        chunkingStrategy: this.strategy.name,
+        strategyVersion: this.strategy.version,
         chunkSize: options.chunkSize,
         chunkOverlap: options.chunkOverlap,
         chunkUnit: options.unit,
@@ -94,8 +97,8 @@ export class ChunkingService {
         data: {
           extractionRunId,
           status: "QUEUED",
-          chunkingStrategy: CHUNKING_STRATEGY_NAME,
-          strategyVersion: CHUNKING_STRATEGY_VERSION,
+          chunkingStrategy: this.strategy.name,
+          strategyVersion: this.strategy.version,
           chunkSize: options.chunkSize,
           chunkOverlap: options.chunkOverlap,
           chunkUnit: options.unit,
@@ -156,8 +159,8 @@ export class ChunkingService {
         if (!["QUEUED", "FAILED", "PROCESSING"].includes(run.status)) {
           throw new ConflictException("ProcessingRun não pode ser executada neste estado.");
         }
-        if (run.chunkingStrategy !== CHUNKING_STRATEGY_NAME
-          || run.strategyVersion !== CHUNKING_STRATEGY_VERSION
+        if (run.chunkingStrategy !== this.strategy.name
+          || run.strategyVersion !== this.strategy.version
           || run.chunkUnit !== "CHARACTER") {
           throw new ConflictException("Estratégia/versão de processamento incompatível.");
         }
