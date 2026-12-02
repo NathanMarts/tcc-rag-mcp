@@ -46,6 +46,7 @@ function fixture() {
             title: "Regulamento",
             originalFilename: "regulamento.pdf",
             sourceUrl: null,
+            activeProcessingRun: { extractionRunId, status: "READY" },
           },
         },
       }),
@@ -160,6 +161,30 @@ describe("McpDocumentToolsService — contrato antes do transporte", () => {
       id: pageId, extractionRun: { status: "PROCESSING" },
     });
     await expect(service.getPage({ pageId })).rejects.toThrow("READY");
+  });
+
+  it("get_page bloqueia documento despublicado ou versão histórica", async () => {
+    const { service, prisma } = fixture();
+    const current = await prisma.page.findUnique({ where: { id: pageId } });
+
+    prisma.page.findUnique.mockResolvedValueOnce({
+      ...current, extractionRun: {
+        ...current.extractionRun, document: {
+          ...current.extractionRun.document, activeProcessingRun: null,
+        },
+      },
+    });
+    await expect(service.getPage({ pageId })).rejects.toThrow("acervo publicado");
+
+    prisma.page.findUnique.mockResolvedValueOnce({
+      ...current, extractionRun: {
+        ...current.extractionRun, document: {
+          ...current.extractionRun.document,
+          activeProcessingRun: { extractionRunId: randomUUID(), status: "READY" },
+        },
+      },
+    });
+    await expect(service.getPage({ pageId })).rejects.toThrow("acervo publicado");
   });
 
   it("MCP_TOOLS_ENABLED=false bloqueia as três ferramentas antes do acesso ao banco", async () => {

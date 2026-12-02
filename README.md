@@ -5,6 +5,16 @@ Projeto de TCC de Ciência da Computação: prova de conceito de ingestão e rec
 **Estado:** implementação funcional da V0; ingestão, extração, chunking, embeddings, busca semântica e ferramentas MCP testados localmente. Integração com agente externo em validação.  
 **Meta da V0:** 31/12/2026.
 
+## Recorte do TCC e evolução planejada
+
+O foco principal é **desenvolver e validar um sistema de recuperação documental RAG integrado a agentes via MCP**, e não executar um estudo comparativo exaustivo de algoritmos.
+
+- **Implementação V0:** Recursive Character Chunking (500 caracteres, overlap 100), embeddings OpenAI `text-embedding-3-small` e ranking semântico por pgvector/cosseno.
+- **Flexibilidade arquitetural:** as estratégias de chunking e de ranking são acessadas por contratos substituíveis. Atualmente há uma implementação de cada; o processamento, o corpus publicado e a verificação de fontes continuam integrados ao backend.
+- **Validação:** ingestão de PDFs reais, busca e leitura por MCP, citações por página, cenários de ambiguidade/ausência de evidência e benchmark exploratório existente (26 perguntas). Esse benchmark não obriga implementar novos algoritmos.
+- **Fora do escopo obrigatório:** BM25, RRF, chunking structure-aware, comparações de modelos de embeddings e coleta automática do portal. São possibilidades futuras, não entregas prometidas para a V0.
+- **Histórico operacional:** `ExtractionRun` e `ProcessingRun` são mantidos para acompanhar estados, falhas e reprocessamentos e para preservar a versão publicada. Não pretendemos construir uma plataforma de experimentos completa.
+
 ## Escopo da V0
 - Upload de PDF, armazenamento em filesystem persistente com `DocumentStorage`.
 - Fila BullMQ/Redis e worker para extração de texto por páginas e chunking rastreável.

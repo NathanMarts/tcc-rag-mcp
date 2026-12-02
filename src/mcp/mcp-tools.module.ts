@@ -6,6 +6,8 @@ import {
   LazyOpenAIEmbeddingProvider,
 } from "../embeddings/embedding-provider.token.js";
 import { CorpusSearchService } from "../search/corpus-search.service.js";
+import { CORPUS_RANKER } from "../search/corpus-ranker.js";
+import { PgvectorCorpusRanker } from "../search/pgvector-corpus-ranker.js";
 import { McpDocumentToolsService } from "./mcp-document-tools.service.js";
 
 /**
@@ -18,6 +20,7 @@ import { McpDocumentToolsService } from "./mcp-document-tools.service.js";
   providers: [
     { provide: EMBEDDING_PROVIDER, useClass: LazyOpenAIEmbeddingProvider },
     EmbeddingService,
+    { provide: CORPUS_RANKER, useClass: PgvectorCorpusRanker },
     CorpusSearchService,
     McpDocumentToolsService,
   ],

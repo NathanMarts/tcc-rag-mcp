@@ -89,7 +89,12 @@ export class McpDocumentToolsService {
           select: {
             status: true,
             document: {
-              select: { id: true, title: true, originalFilename: true, sourceUrl: true },
+              select: {
+                id: true, title: true, originalFilename: true, sourceUrl: true,
+                activeProcessingRun: {
+                  select: { extractionRunId: true, status: true },
+                },
+              },
             },
           },
         },
@@ -99,6 +104,13 @@ export class McpDocumentToolsService {
     if (page.extractionRun.status !== "READY") {
       throw new ConflictException("A extração da página ainda não está READY.");
     }
+    // The MCP exposes the published corpus only: a known page UUID must not
+    // bypass document unpublication or access a historical extraction.
+    const active = page.extractionRun.document.activeProcessingRun;
+    if (!active || active.status !== "READY"
+      || active.extractionRunId !== page.extractionRunId) {
+      throw new NotFoundException("Página não disponível no acervo publicado.");
+    }
     // Return the exact text of the selected extraction version, not a
     // regenerated excerpt or content from a different extraction run.
     return {
@@ -106,7 +118,12 @@ export class McpDocumentToolsService {
       pageNumber: page.number,
       extractionRunId: page.extractionRunId,
       content: page.content,
-      document: page.extractionRun.document,
+      document: {
+        id: page.extractionRun.document.id,
+        title: page.extractionRun.document.title,
+        originalFilename: page.extractionRun.document.originalFilename,
+        sourceUrl: page.extractionRun.document.sourceUrl,
+      },
     };
   }
 }

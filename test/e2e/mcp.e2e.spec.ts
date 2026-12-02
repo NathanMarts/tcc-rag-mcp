@@ -70,7 +70,7 @@ describe("MCP stdio: client → tools/list → tools/call → database", () => {
     }
   }, 30_000);
 
-  it("descobre as três ferramentas e lê uma página real sem chamar a OpenAI", async () => {
+  it("descobre as três ferramentas e bloqueia página não publicada sem chamar a OpenAI", async () => {
     const listed = await client.listTools();
     expect(listed.tools.map((tool) => tool.name).sort()).toEqual([
       "get_page", "list_active_documents", "search_documents",
@@ -93,23 +93,11 @@ describe("MCP stdio: client → tools/list → tools/call → database", () => {
     const response = await client.callTool({
       name: "get_page", arguments: { pageId },
     });
-    expect(response.isError).not.toBe(true);
+    // A UUID alone must not grant access to unpublished page content.
+    expect(response.isError).toBe(true);
     const content = response.content[0];
-    if (content.type !== "text") throw new Error("Esperado resultado textual MCP.");
-    const page = JSON.parse(content.text) as {
-      pageId: string; pageNumber: number; extractionRunId: string;
-      content: string; document: { id: string; originalFilename: string };
-    };
-    expect(page).toEqual({
-      pageId,
-      pageNumber: 1,
-      extractionRunId,
-      content: "Página original da documentação MCP",
-      document: expect.objectContaining({
-        id: documentId,
-        originalFilename: "mcp-fixture.pdf",
-      }),
-    });
+    if (content.type !== "text") throw new Error("Esperado erro textual MCP.");
+    expect(content.text).toContain("Página não disponível no acervo publicado");
 
     const search = await client.callTool({
       name: "search_documents",

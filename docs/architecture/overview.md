@@ -32,11 +32,12 @@ flowchart TD
   RET --> DB
 ```
 
-## Limites e questões abertas
-- Recursive Chunking com overlap configurável aprovado na ADR-007; tamanho, sobreposição numérica e tokenizer ainda não definidos.
-- Modelo físico detalhado de offsets de texto pendente.
-- Transporte e conjunto final de ferramentas MCP pendentes.
-- Fila existe na V0; coleta automática do portal fica para evolução.
-- Documentos públicos não dispensam validação de autorização e origem.
+## Estado e limites da V0
+- **Chunking atual:** Recursive Character Chunking com 500 caracteres de limite e overlap desejado de 100; `ChunkSpan` registra offsets UTF-16 reversíveis. Contrato injetável permite substituir a implementação sem ampliar a V0.
+- **Ranking atual:** pgvector/cosseno, separado do serviço que valida proveniência e monta as referências; apenas uma estratégia está implementada.
+- **MCP:** transporte stdio e ferramentas `list_active_documents`, `search_documents` e `get_page`. Leitura por `get_page` restrita ao acervo publicado, com referências a extrações ativas.
+- **Validação:** benchmark exploratório real de 26 perguntas e testes com agente; sem obrigação de implementar busca híbrida ou novo chunking.
+- **Pendências:** aperfeiçoar teste de perguntas sem resposta/ambíguas, revisar manualmente extração de tabelas e documentar limitações.
+- **Operação:** coleta automática do portal, autenticação e controles de custo de produção ficam fora do escopo obrigatório; nunca expor o protótipo local publicamente.
 
 Consulte [ADRs](../adr/README.md) e [backlog](../backlog.md).
