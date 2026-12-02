@@ -1,69 +1,50 @@
-# Backlog do TCC
+# Backlog do TCC — V0
 
-**Objetivo V0:** demonstração funcional até 31/12/2026.
+**Atualizado:** 02/12/2026. **Entrega alvo da V0:** 31/12/2026.
 
-**Recorte acordado com o orientador (dezembro/2026):** priorizar desenvolvimento e validação do sistema RAG com MCP; manter contratos de chunking e ranking substituíveis sem implementar múltiplas alternativas. A avaliação existente é evidência exploratória de funcionamento, não compromisso de comparar todos os algoritmos. O histórico abaixo mantém detalhes anteriores, inclusive tarefas que requerem revisão manual.
+**Foco do trabalho:** desenvolvimento e validação de um sistema modular de recuperação documental com RAG e MCP para documentos institucionais da UFRRJ. O objetivo **não** é comparar exaustivamente algoritmos de chunking, embeddings ou recuperação.
 
-## Épico 1 — Fundação
-- [x] TCC-01 — Estrutura inicial do projeto
-- [x] TCC-02 — Decisões arquiteturais iniciais documentadas (ADRs 001–007)
-- [x] TCC-03 — PostgreSQL/pgvector, Redis e Docker
-- [x] TCC-04 — Modelo de dados e migrations PostgreSQL/pgvector implementados e validados em CI; regras operacionais (consistência de versões, proveniência e publicação) complementadas por serviços e testes.
+O [histórico detalhado dos incrementos de novembro](history/backlog-2026-11.md) foi preservado para rastreabilidade, mas os itens abaixo refletem o estágio atual do projeto.
 
-## Épico 2 — Ingestão
-- [x] TCC-05 — Upload de PDF
-- [x] TCC-06 — Extração com preservação das páginas
-- [x] TCC-07 — Recursive Chunking: algoritmo, ChunkSpan, persistência, BullMQ e E2E concluídos para V0; 11 testes unitários, 7 de integração e 1 E2E aprovados localmente e CI verde em 21/11/2026. Melhoria futura: teste de encerramento real do worker e reconciliação de jobs perdidos.
-- [x] TCC-08 — Persistência e rastreabilidade
+## Concluído na implementação V0
 
-## Épico 3 — Indexação
-- [x] TCC-09 — EmbeddingProvider OpenAI: contrato, adaptador HTTP, respostas validadas, retries e rate limits testados com mocks; 27 testes unitários locais e CI aprovada em 21/11/2026. Integração live fica como teste manual opcional e controlado.
-- [x] TCC-10 — Armazenamento dos vetores: persistência transacional pgvector, identidade/configHash, proteção contra lotes incompletos e 3 novos testes de integração; 10 testes de integração locais e CI verde em 21/11/2026.
-- [x] TCC-11 — Busca semântica: ranking cosseno por ProcessingRun, rota HTTP opt-in, validações, 47 testes unitários, 12 de integração e 1 E2E aprovados localmente; GitHub Actions verde em 21/11/2026.
-- [x] TCC-12 — Resultados com referências: Document, ChunkSpan/Page, offsets UTF-16, multipágina e E2E validados; 49 unitários, 12 integração, 1 E2E e GitHub Actions verde em 21/11/2026.
-- [x] TCC-31 — Geração assíncrona de embeddings: geração em lotes, integração HTTP/BullMQ/worker e E2E pgvector com provedor simulado validados (39 unitários, 10 integração, 1 E2E); CI verde em 21/11/2026. Proteções de custo, autenticação e concorrência entre gerações permanecem como melhorias futuras.
+- [x] Estrutura NestJS modular, Prisma, PostgreSQL 17 + pgvector, Redis/BullMQ e Docker Compose.
+- [x] Upload e armazenamento local de PDFs, extração por página com pdfjs-dist e jobs assíncronos.
+- [x] Chunking recursivo com `ChunkSpan` rastreável e estratégia injetável.
+- [x] Geração de embeddings com `text-embedding-3-small`, armazenamento vetorial e ranking cosseno em pgvector.
+- [x] Busca por versão e busca global no conjunto de documentos publicados.
+- [x] MCP stdio: `list_active_documents`, `search_documents` e `get_page`.
+- [x] Publicação/despublicação de versões indexadas, com validação antes da ativação.
+- [x] Backoffice React local para upload, status, inspeção e publicação.
+- [x] Testes unitários, de integração e E2E em CI (PostgreSQL/Redis isolados).
+- [x] Benchmark exploratório real: 5 PDFs oficiais da UFRRJ, 26 perguntas, 29 âncoras e 521 chunks; métricas e limitações documentadas em [evaluation/baseline-real-v0-2026-11-23.md](../evaluation/baseline-real-v0-2026-11-23.md).
 
-## Épico 4 — MCP
-- [x] TCC-13 — MCP Server: SDK oficial TypeScript v2, transporte stdio e processo Nest isolado; build, protocolo e E2E reais aprovados na CI de 21/11/2026.
-- [x] TCC-14 — search_documents: tool MCP registrada com schema Zod, reutiliza busca e fontes verificadas; tools/list, tools/call e validação de argumentos aprovados com cliente SDK; consulta live paga permanece opcional.
-- [x] TCC-15 — get_page: tool MCP registrada, retorna Page.content original, identidade da extração e documento; E2E real stdio + PostgreSQL aprovado na CI.
-- [x] TCC-16 — Teste com cliente/agente MCP: Inspector validou tools/list, get_page e search_documents com 12 embeddings reais em pgvector. GitHub Copilot (modo Agent no VS Code) executou search_documents e get_page via MCP em uma pergunta factual e produziu resposta correta com filename e página 2 do PDF sintético. Critério de integração com agente externo atendido; medir qualidade do ranking e evoluir chunking em tarefas posteriores.
+**Importante:** testes automatizados confirmam os cenários cobertos. Não substituem inspeção manual do documento e da qualidade das respostas do agente.
 
-## Épico 4.5 — Consulta em linguagem natural sem IDs (prioridade imediata)
-**Decisão de escopo:** antes do backoffice, o usuário deve conseguir perguntar apenas em linguagem natural, sem informar `processingRunId` ou `pageId`. O agente usa o MCP e o backend escolhe as versões ativas e completamente indexadas do acervo; as referências técnicas ficam nos resultados, não nos argumentos exigidos do usuário.
-- [x] TCC-32 — Gestão de versão ativa: publicação/desativação explícita de `ProcessingRun` READY e totalmente indexada, validação de vínculo com documento, troca/rollback transacional e endpoints administrativos locais com flag de segurança; testes unitários e integração na CI verde em 22/11/2026 (commit de8b5e73).
-- [x] TCC-33 — Busca semântica global: POST /search usa versões ativas prontas e integralmente indexadas, ranking pgvector e limit globais, documentos/páginas/offsets verificáveis; exclui versões antigas e não publicadas. Testes unitários, integração PostgreSQL/pgvector, build, E2E e CI aprovados em 22/11/2026 (run 45016635176).
-- [x] TCC-34 — Simplificar `search_documents` no MCP: schema e handler exigem somente `query`, com `limit` opcional; sem `processingRunId` no contrato do agente. `get_page` preservado. Testes unitários, protocolo SDK, E2E stdio e CI aprovados em 22/11/2026 (run 45016635176). Teste manual pelo Copilot sem UUID será parte da TCC-35.
-- [ ] TCC-35 — Validação do agente: em 22/11/2026, teste de pergunta factual sem UUID aprovado (ata 07, resultado da votação); também executado teste de síntese entre quatro atas fictícias de novembro (07–10/2026): uma chamada search_documents limit=20, três chamadas get_page, seis decisões aprovadas relatadas com totais de votos e datas. O agente identificou caráter fictício das atas e não exigiu UUID. Ainda pendem citações explícitas de página na resposta final, conferência integral das seis decisões contra PDFs, cenários ambíguos/incompletos/sem evidência e outros testes de abrangência/versão. A política de diálogo pertence ao agente, não ao backend MCP. Teste adicional de ambiguidade em conversa nova: pergunta genérica 'Qual foi o resultado da votação?' com quatro atas ativas → search_documents(limit=5) + get_page → resposta direta da ata 07 (9/2/1), sem pedir desambiguação nem citar fonte; comportamento incorreto porque existem outras votações plausíveis no acervo. Hipótese a investigar: top-k de chunks não garante descoberta dos múltiplos candidatos, além da decisão do agente. Não marcar cenário ambíguo como aprovado. Reteste manual em 22/11/2026 após TCC-37: em conversa nova, pergunta 'Qual foi o resultado da votação?' → uma chamada list_active_documents, seguida de solicitação de esclarecimento com opções de atas. Critério de desambiguação aprovado nesse cenário; detalhe de UX: apesar de identificar quatro documentos, o agente mostrou opções explícitas somente para atas 08, 09 e 10 e agrupou o restante em 'Outro documento/tema'. Ainda pendem continuidade após escolha, citação de páginas, perguntas específicas/sem evidência e abrangência. Continuidade validada manualmente em 22/11/2026: após usuário selecionar Ata 08 na pergunta de desambiguação, Copilot executou search_documents(query contextualizada, limit=10) e get_page, respondeu com duas deliberações aprovadas (7/1/2 e 8/0/2), distinguiu a proposta de atendimento aos sábados sem votação e citou explicitamente ATA_FICTICIA_08_2026_Calendario_Matriculas, página 2. Critérios de manutenção de contexto e citação aprovados nesse cenário; ainda pendem validação ampla de cobertura e robustez de citações. Teste de ausência de evidência em 22/11/2026 aprovado no acervo de quatro atas: pergunta sobre aprovação de aeroporto em novembro de 2026, três buscas search_documents (limits 10, 20, 20) e list_active_documents; Copilot não inventou ata nem votação e declarou ausência de evidências. Melhorar a formulação para delimitar a conclusão ao corpus disponível, sem negar acontecimentos externos. Otimização pendente: chamadas semânticas repetitivas têm custo de embeddings.
-- [x] TCC-37 — Descoberta de acervo para desambiguação: nova ferramenta gratuita `list_active_documents({})`, compartilhando elegibilidade com a busca semântica; `.mcp.json` atualizado e instruções do Copilot para esclarecer perguntas vagas, citar nome/página e declarar limites de exaustividade. Testes de contrato/integracão/stdio adicionados; **validar manualmente a nova conduta em conversa nova antes de fechar TCC-35**.
-- [x] TCC-36 — Backoffice administrativo local mínimo: upload de PDFs, publicação/despublicação e acompanhamento do processamento. Funcionalidade de apoio, não núcleo científico; não adequado a produção sem autenticação/autorização.
+## Prioridades para concluir e apresentar a V0
 
-## Épico 5 — Validação
-- [ ] TCC-17 — Corpus público real da UFRRJ: 5/5 PDFs baixados e verificados em 22/11/2026, 70 páginas e hashes individuais registrados. Inspeção pelo mesmo pdfjs-dist do worker: 186.718 caracteres, 69/70 páginas com camada textual; única exceção é página 1 do Regulamento da Graduação (EMPTY_TEXT_LAYER). Relatório e SHA-256 em evaluation/real-corpus-inspection-2026-11-22.md. Ainda pendem conferência visual da página 1, das tabelas e de trechos normativos, isolamento dos documentos sintéticos e indexação/avaliação real (etapa posterior com opt-in pago). Primeiro upload real controlado realizado em 22/11/2026: Deliberação 522/2025 (documentId c7199762-3d11-4a34-bd05-861ab9148aee, extractionRunId 8e0ee3ab-ecf3-402a-a5fe-429cfef13829); extração READY, três páginas com 1.050/2.532/608 caracteres (4.190 no total, consistentes com corpus:inspect). **Pipeline de ingestão real comprovado em 22/11/2026:** chunking READY com 12 chunks (500 caracteres, overlap 100), 12/12 embeddings armazenados para text-embedding-3-small 1536D, indexed=true e published=false, sem erros. Não fazer upload/reindexação duplicados. Próxima etapa: ingestão controlada dos outros quatro PDFs, mantendo AUTO_PUBLISH_DOCUMENTS=false e registrando identidades e gastos; depois revisão e isolamento do corpus antes da avaliação com perguntas inéditas. Segundo PDF real indexado em 22/11/2026: cronograma de auxílios 2026, documentId e1894fdc-c596-4582-9921-4d0b2259951d, extractionRunId 404bb6a5-1a81-4fa7-a7f9-31ff5056d051, processingRunId 9031ae3e-92a3-4364-8fbb-ad81906d6640; extração READY (1 página), chunking READY (5 chunks, 500/100), embeddings 5/5, indexed=true, published=false e sem erros. Dois dos cinco PDFs indexados, total 17 chunks; próximo calendário de matrículas (3 páginas).
-- [ ] TCC-44 — Benchmark real isolado: **primeiro experimento exploratório concluído em 23/11/2026**, com cinco PDFs não publicados (70 páginas, 521 chunks), 26 perguntas aprovadas pelo pesquisador e 29 âncoras, SHA-256 do dataset `e808a307103eaaadacdbed9cfc8c84f5af5b99d79fa83a889b0fc008530c92ec`. Macro Recall@5 **0,8077**, Micro Recall@5 **0,8276**, MRR@5 **0,5929**; Macro Recall@10 **0,8462**, Micro Recall@10 **0,8621**, MRR@10 **0,5984**. Falhas Top-5: B04/B05 (tabela biblioteca), A03 (corrige no Top-10), R01/R04 (regulamento). Corpus real isolado e nenhuma reindexação durante experimento. Criada rotina de diagnóstico somente leitura `npm run eval:real:diagnose`; **ainda pendem análise do ranking/chunks, conferência do relatório local, revisão independente do gabarito e avaliação de melhorias V1**, sem presumir causa de falhas. Consulte `evaluation/baseline-real-v0-2026-11-23.md`.
-- [ ] TCC-18 — Perguntas e evidências esperadas: conjunto sintético V0 com 12 perguntas e 14 âncoras de evidência versionado em evaluation/benchmark-v0.json; **preflight no PostgreSQL local aprovado em 22/11/2026**, mas ainda falta revisão humana independente das âncoras e ampliação para PDFs públicos reais. Não confundir com corpus público real.
-- [x] TCC-19 — Registro de resultados: primeiro experimento live concluído em 22/11/2026 com 12 perguntas, 14 evidências e 4 documentos ativos. Macro Recall@5=0,9167; Micro Recall@5=0,8571 (12/14); MRR@5=0,6625; Hit Rate@5=0,9167. Q11 falhou nas duas âncoras; documentos e páginas corretos não apareceram no top-5. Diagnóstico e plano experimental em evaluation/baseline-v0-2026-11-22.md. Fix posterior captura no relatório todos os documentos ativos, inclusive distratores; confirmar CI antes de afirmar validação da correção.
-- [ ] TCC-20 — Demonstração ao orientador
+- [ ] **V0-01 — Demo reproduzível:** validar localmente upload → extração → chunking → embeddings → publicação → busca MCP → resposta com PDF e página, com custos e flags registrados.
+- [ ] **V0-02 — Robustez do agente:** verificar perguntas factuais, ambíguas, compostas e sem evidência; observar chamadas MCP e limitações de top-k. Não atribuir ao backend comportamento que depende do modelo/agente.
+- [ ] **V0-03 — Revisão de evidências:** revisar manualmente páginas, tabelas e trechos normativos dos PDFs; documentar lacunas da camada textual, especialmente páginas vazias.
+- [ ] **V0-04 — Metodologia e limitações:** documentar corpus, critérios de seleção, métricas exploratórias, evidências de referência e limitações da revisão não independente do gabarito.
+- [ ] **V0-05 — Demonstração ao orientador:** preparar roteiro, exemplos verificáveis, arquitetura do sistema e decisões justificadas.
+- [ ] **V0-06 — Escrita acadêmica:** problema, objetivos, trabalhos relacionados, metodologia, arquitetura, implementação, validação, resultados e limitações.
 
-## Épico 6 — Qualidade e CI
-- [x] TCC-26 — Estratégia de testes e CI aprovada (ADR-008)
-- [x] TCC-27 — Vitest, lint, unitários e cobertura: 6 testes unitários aprovados
-- [x] TCC-28 — Integração PostgreSQL/pgvector: 3 testes aprovados com banco isolado
-- [x] TCC-29 — E2E upload → fila → worker → páginas: teste aprovado
-- [x] TCC-30 — GitHub Actions: jobs Quality e Integration/E2E aprovados (confirmado pelo usuário)
+## Fora do escopo obrigatório (evoluções possíveis)
 
-- [ ] TCC-42 — Indicadores do backoffice: separação de estados `AWAITING` e `QUEUED`/em execução no backend, novos contadores `awaiting` e `processing`, filtros e cartões React. Implementado, aguardando CI final e nova validação manual.
-- [ ] TCC-43 — Inspeção documental somente leitura: endpoint de metadados/histórico com limites, páginas e chunks paginados (10 por vez), rastreabilidade por spans e marcação de embeddings, tela React com abas. Nova paleta grafite/prata/laranja aplicada. Implementado, aguardando CI final e validação manual.
+- [ ] Busca lexical BM25, busca híbrida RRF e reranking.
+- [ ] Comparações de chunking (fixed-size, structure-aware, semantic etc.).
+- [ ] Comparação de modelos de embeddings.
+- [ ] Coletor automático de documentos do portal da UFRRJ.
+- [ ] OCR, extração estruturada de tabelas e autenticação de uso público.
+- [ ] Infraestrutura de produção: observabilidade avançada, orçamento por usuário, outbox/reconciliação e política de retenção completa.
 
-## Evoluções pós-V0
-- [ ] TCC-21 — Agente de coleta automática do portal
-- [x] TCC-38 — Diagnóstico exploratório Q11 executado em 22/11/2026 (3 embeddings, corpus com quatro versões ativas estáveis): busca original Top-5 0/2; Top-10 2/2 (primeiro relevante rank 7, segundo rank 10); Top-20 2/2. Duas consultas específicas top-5 cada: 2/2 (ranks 4 e 1); original top-20 ~1217 ms, consultas separadas ~662+664 ms, sem medição de preço em moeda. Aumentar K de 5 para 10 resolveria **somente este caso**, sem mais embeddings; não mudar padrão global antes de avaliação controlada das 12 perguntas e de corpus independente.
-- [ ] TCC-22 — Busca lexical e híbrida (**opcional, fora da V0**; só com novo recorte aprovado)
-- [x] TCC-39 — Comparação pareada Top-5 vs Top-10 concluída em 22/11/2026, 12 perguntas/14 evidências, 4 documentos ativos, mesmo SHA-256 do benchmark (1370749238be7fcfd43841ab6158d2f297933e2fe02dc07a079b8f83418f8912). Top-5: Macro Recall=0,9167, Micro Recall=0,8571 (12/14), MRR=0,6625, Hit Rate=11/12. Top-10: Macro/Micro Recall=1,0 (14/14), MRR=0,6744, Hit Rate=12/12. A melhora ocorreu somente na Q11 (ranks 7 e 10); 12 embeddings em vez de 24 graças ao experimento pareado. O resultado é exploratório em corpus sintético pequeno: manter default K=5 até validação de evidências, custos e perguntas inéditas em corpus real. Dados registrados em evaluation/baseline-v0-2026-11-22.md.
-- [ ] TCC-23 — Comparação de estratégias de chunking (**opcional, fora da V0**)
-- [ ] TCC-24 — Comparação de modelos de embedding (**não planejada no escopo atual**)
-- [ ] TCC-25 — Escrita acadêmica e avaliação funcional do sistema; resultados exploratórios de recuperação podem compor evidências, sem exigir novos algoritmos
+## Onde consultar
 
-## Épico 7 — Operação local e backoffice
-- [x] TCC-40 — Backoffice V0 local: interface em `/backoffice` com upload PDF, filtros, métricas, atualização a cada cinco segundos, estágios de extração/chunking/embeddings, contagens N/M, estados de fila e controles opcionais de publicação. Backend Nest em `src/backoffice/`, frontend estático `public/backoffice.html`; ativação explícita por `BACKOFFICE_ENABLED=true`, API em loopback, custo de embeddings sujeito às flags anteriores. Primeira interface HTML e React validadas manualmente em 22/11/2026; melhorias posteriores TCC-42/43 requerem nova validação. Migração em andamento para `apps/backoffice/` (React 19, Vite, Tailwind 4, componentes shadcn UI próprios e Radix), rota Nest `/backoffice` serve assets compilados após `npm run backoffice:install && npm run backoffice:build`; UI HTML anterior preservada como fallback temporário. Novo job CI separado verifica build frontend; aguardar teste local e commit do lockfile antes de declarar migração concluída.
-- [ ] TCC-41 — Evoluir o backoffice: detalhe de versões e páginas, revisão de extração (tabelas e capa sem texto), custos de embeddings, histórico, autenticação/CSRF e testes E2E da interface. Não expor o protótipo em rede sem essas proteções.
+- [Arquitetura atual](architecture/overview.md) e [modelo de dados](architecture/data-model.md).
+- [Decisões arquiteturais (ADRs)](adr/README.md).
+- [Operação do backoffice](backoffice.md) e [demonstração MCP](mcp-agent-demo.md).
+- [Avaliação e benchmarks](../evaluation/README.md).
+- [Histórico do backlog de novembro](history/backlog-2026-11.md).
+
+A V0 pode estar funcional sem que todos os estudos experimentais imaginados inicialmente sejam implementados. Qualquer ampliação deve ser motivada por uma necessidade concreta e revista com o orientador.
