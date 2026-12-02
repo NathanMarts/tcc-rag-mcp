@@ -5,7 +5,7 @@ Disponibilizar pesquisa semântica em PDFs públicos institucionais, com fontes 
 
 ## Componentes
 - **API NestJS (monólito modular):** upload, gestão de documentos, status, coordenação de módulos.
-- **DocumentStorage:** salva e recupera PDFs originais em filesystem persistente.
+- **Armazenamento de PDFs:** filesystem persistente por chave lógica; upload e leitura usam adaptadores locais dos módulos Documents/Extraction. A abstração DocumentStorage para múltiplos provedores ainda não existe na V0.
 - **BullMQ/Redis:** agenda processamento assíncrono.
 - **Worker:** extrai texto por página, gera chunks recursivos multipágina rastreáveis com overlap configurável, solicita embeddings e persiste dados.
 - **PostgreSQL + pgvector:** documentos, páginas, chunks, metadados e embeddings.
@@ -14,7 +14,7 @@ Disponibilizar pesquisa semântica em PDFs públicos institucionais, com fontes 
 
 ## Fluxos
 1. Upload → persistência do PDF e registro → job BullMQ → worker → extração → chunks → embeddings → indexação → READY.
-2. Pergunta ao agente → ferramenta MCP → Retrieval → pgvector → fragments/documentos/páginas → agente confere fontes e responde.
+2. Pergunta ao agente → ferramenta MCP → Retrieval → pgvector → trechos/documentos/páginas → agente confere fontes e responde.
 
 ## Diagrama de contêineres (rascunho)
 ```mermaid
