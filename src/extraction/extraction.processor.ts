@@ -21,16 +21,7 @@ export class ExtractionProcessor extends WorkerHost {
     super();
   }
 
-  override async process(job: Job<ExtractDocumentJob | { documentId: string }>): Promise<unknown> {
-    if (job.name === "verify-document") {
-      const { documentId } = job.data as { documentId: string };
-      const document = await this.prisma.document.findUnique({
-        where: { id: documentId }, select: { id: true, title: true },
-      });
-      if (!document) throw new Error(`Documento ${documentId} não encontrado`);
-      this.logger.log(`Job ${job.id}: documento ${documentId} encontrado`);
-      return { documentId: document.id, verified: true };
-    }
+  override async process(job: Job<ExtractDocumentJob>): Promise<unknown> {
     if (job.name !== "extract-document") throw new Error(`Job não reconhecido: ${job.name}`);
 
     const { extractionRunId } = job.data as ExtractDocumentJob;
