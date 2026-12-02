@@ -16,7 +16,7 @@ O foco principal é **desenvolver e validar um sistema de recuperação document
 - **Histórico operacional:** `ExtractionRun` e `ProcessingRun` são mantidos para acompanhar estados, falhas e reprocessamentos e para preservar a versão publicada. Não pretendemos construir uma plataforma de experimentos completa.
 
 ## Escopo da V0
-- Upload de PDF, armazenamento em filesystem persistente com `DocumentStorage`.
+- Upload de PDF e armazenamento em filesystem persistente, usando chaves lógicas no banco; adaptador genérico `DocumentStorage` ainda é evolução possível.
 - Fila BullMQ/Redis e worker para extração de texto por páginas e chunking rastreável.
 - Embeddings com `text-embedding-3-small`, via interface `EmbeddingProvider`.
 - PostgreSQL + pgvector, recuperação semântica e referências ao documento/página.
@@ -37,20 +37,22 @@ O foco principal é **desenvolver e validar um sistema de recuperação document
 | ADR | Decisão |
 | --- | --- |
 | [001](docs/adr/001-modular-monolith.md) | Monólito modular NestJS |
-| [002](docs/adr/002-document-storage.md) | Filesystem + DocumentStorage |
+| [002](docs/adr/002-document-storage.md) | Filesystem local com chave lógica; abstração de storage futura |
 | [003](docs/adr/003-cross-page-chunks.md) | Chunks multipágina rastreáveis |
 | [004](docs/adr/004-async-document-processing.md) | Processamento assíncrono BullMQ + Redis |
 | [005](docs/adr/005-semantic-retrieval.md) | Busca semântica na V0 |
 | [006](docs/adr/006-embedding-provider.md) | OpenAI text-embedding-3-small com abstração |
+| [007](docs/adr/007-recursive-chunking.md) | Chunking recursivo e rastreabilidade |
+| [008](docs/adr/008-automated-tests-ci.md) | Testes automatizados e CI |
 
 ## Evoluções após a V0
 Coletor automático do portal da UFRRJ, busca lexical/híbrida, comparações experimentais e aprofundamento da escrita acadêmica.
 
 ## Backoffice local (gestão de PDFs)
 
-Nova interface para fazer upload, acompanhar extração, chunking e embeddings em tempo real e publicar/despublicar versões (com permissão administrativa). Veja [configuração e limitações de segurança](docs/backoffice.md).
+Nova interface para fazer upload, acompanhar extração, chunking e embeddings em tempo real e publicar/despublicar versões com opt-in local (sem autenticação multiusuário). Veja [configuração e limitações de segurança](docs/backoffice.md).
 
-Frontend React 19 + Vite + Tailwind CSS 4 + componentes no padrão shadcn/ui em `apps/backoffice/`. Execute `npm run backoffice:install` e `npm run backoffice:build` uma vez para gerar os assets, ou `npm run backoffice:dev` para hot reload em **http://127.0.0.1:5173/backoffice/**. Com `BACKOFFICE_ENABLED=true` e API reiniciada, a versão compilada abre em **http://127.0.0.1:3000/backoffice**. A interface é local, sem autenticação; **não exponha o serviço na rede**. Upload automático com embeddings pagos continua exigindo `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; publicação separada continua controlada por `DOCUMENT_ACTIVATION_ENABLED` / `AUTO_PUBLISH_DOCUMENTS`.
+Frontend React 19 + Vite + Tailwind CSS 4 + componentes no padrão shadcn/ui em `apps/backoffice/`. Execute `npm run backoffice:install` (instalação reprodutível com lockfile) e `npm run backoffice:build` para gerar os assets, ou `npm run backoffice:dev` para hot reload em **http://127.0.0.1:5173/backoffice/**. Com `BACKOFFICE_ENABLED=true` e API reiniciada, a versão compilada abre em **http://127.0.0.1:3000/backoffice**. A interface é local, sem autenticação; **não exponha o serviço na rede**. Upload automático com embeddings pagos continua exigindo `AUTO_PIPELINE_ON_UPLOAD=true` e `EMBEDDING_JOBS_ENABLED=true`; publicação separada continua controlada por `DOCUMENT_ACTIVATION_ENABLED` / `AUTO_PUBLISH_DOCUMENTS`.
 
 ## Processamento automático após upload
 - [Fluxo automático upload → extração → chunks → embeddings → publicação](docs/architecture/automatic-ingestion.md).
@@ -64,6 +66,8 @@ Frontend React 19 + Vite + Tailwind CSS 4 + componentes no padrão shadcn/ui em 
 - As fontes são catalogadas em [`evaluation/corpus-ufrrj-manifest.json`](evaluation/corpus-ufrrj-manifest.json). Não confundir esse conjunto com o benchmark sintético de 12 perguntas.
 
 ## Avaliação quantitativa (Recall@5 e MRR@5)
+
+- [Benchmark exploratório com 5 PDFs reais, 26 perguntas e 29 evidências](evaluation/baseline-real-v0-2026-11-23.md); resultados não implicam superioridade de uma estratégia sobre outras.
 
 - [Metodologia e conjunto de 12 perguntas do laboratório](evaluation/README.md).
 - Execute `npm run eval:preflight` após `npm run build` para conferir gratuitamente os documentos ativos e as evidências de referência no banco local.
