@@ -33,6 +33,8 @@ export interface ChunkDraft {
 }
 
 export interface ChunkingStrategy {
+  readonly name: string;
+  readonly version: string;
   split(pages: readonly SourcePage[], options: ChunkingOptions): ChunkDraft[];
 }
 
@@ -77,6 +79,9 @@ function findEnd(text: string, start: number, limit: number): number {
 }
 
 export class RecursiveCharacterChunkingStrategy implements ChunkingStrategy {
+  readonly name = "recursive-character";
+  readonly version = "1";
+
   split(pages: readonly SourcePage[], options: ChunkingOptions): ChunkDraft[] {
     const { chunkSize, chunkOverlap } = options;
     if (options.unit !== "CHARACTER"
