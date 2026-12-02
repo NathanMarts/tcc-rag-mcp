@@ -1,8 +1,7 @@
-// TCC RAG MCP — proposta inicial de modelo físico (Prisma ORM 7)
-// NÃO VALIDADO por prisma validate/migrate. Requer banco PostgreSQL com extensão vector.
+// TCC RAG MCP — modelo físico implementado (Prisma ORM 7).
+// Validado por migrations PostgreSQL + pgvector e testes na CI.
 // DATABASE_URL é configurada em prisma.config.ts (Prisma 7).
-// Campo embedding usa tipo Unsupported e operações vetoriais via SQL até adoção
-// consciente de extensão/versão do ORM.
+// Embeddings usam Unsupported("vector(1536)") e SQL parametrizado via pgvector.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
